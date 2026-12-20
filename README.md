@@ -1,4 +1,4 @@
-# Plantilla Grupo Olympo — Laravel 13 + Filament v5
+# Sistema Paquetería — Laravel 13 + Filament v5
 
 Plantilla base para los proyectos de Grupo Olympo / Inversiones Olympo. Diseñada para arrancar sistemas de gestión empresariales en Honduras con stack listo para producción y reglas fiscales del país preconfiguradas.
 
@@ -66,7 +66,7 @@ Plantilla base para los proyectos de Grupo Olympo / Inversiones Olympo. Diseñad
 Ver [docs/SETUP.md](docs/SETUP.md) para el flujo completo. Resumen:
 
 ```bash
-git clone https://github.com/grupo-olympo/plantilla-laravel-filament.git mi-proyecto
+git clone https://github.com/grupo-olympo/sistema-paqueterias.git mi-proyecto
 cd mi-proyecto
 cp .env.example .env
 # Edita .env: APP_NAME, APP_SLUG, DB_DATABASE, ADMIN_EMAIL, ADMIN_PASSWORD

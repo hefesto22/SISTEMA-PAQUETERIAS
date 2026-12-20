@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "grupo-olympo/plantilla-laravel-filament",
+    "name": "grupo-olympo/sistema-paqueterias",
     "type": "project",
-    "description": "Plantilla base Grupo Olympo: Laravel 13 + Filament v5 + PHP 8.5 + PostgreSQL 16 + Redis 7. Lista para Honduras (ISV/RTN/CAI), multi-tenant opcional, observabilidad y CI integrados.",
+    "description": "Sistema de paquetería (base: plantilla Grupo Olympo): Laravel 13 + Filament v5 + PHP 8.5 + PostgreSQL 16 + Redis 7. Lista para Honduras (ISV/RTN/CAI), multi-tenant opcional, observabilidad y CI integrados.",
     "keywords": ["laravel", "filament", "postgresql", "honduras", "grupo-olympo", "template"],
     "license": "MIT",
     "require": {
@@ -14,7 +14,7 @@
         "laravel/horizon": "^5.49",
         "laravel/tinker": "^3.0",
         "maatwebsite/excel": "^4.0",
-        "predis/predis": "^2.4",
+        "predis/predis": "^3.0",
         "sentry/sentry-laravel": "^4.27",
         "spatie/browsershot": "^5.0",
         "spatie/laravel-activitylog": "^4.12",
