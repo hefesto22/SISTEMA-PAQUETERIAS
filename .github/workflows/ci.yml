@@ -83,7 +83,8 @@ jobs:
 
       - name: Security audit (Composer)
         # Falla si alguna dependencia tiene un aviso de seguridad publicado.
-        run: composer audit --no-interaction
+        # Los paquetes abandonados solo se reportan (no son una vulnerabilidad).
+        run: composer audit --no-interaction --abandoned=report
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -100,8 +101,11 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
-          # Sobreescribimos password de Postgres para CI
+          # Credenciales y puertos de los services del CI (el .env.example trae los
+          # puertos locales del proyecto: Postgres 5437 / Redis 6387)
           sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=postgres/' .env
+          sed -i 's/^DB_PORT=.*/DB_PORT=5432/' .env
+          sed -i 's/^REDIS_PORT=.*/REDIS_PORT=6379/' .env
           # Aseguramos directorios de storage y cache writable (sin esto Filament/Livewire fallan)
           mkdir -p storage/framework/{cache/data,sessions,views,testing}
           mkdir -p storage/logs

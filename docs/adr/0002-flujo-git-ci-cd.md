@@ -47,6 +47,13 @@ Dependabot abre PRs semanales contra `develop` (Composer, npm) y mensuales
 El repo de la plantilla queda como remoto `plantilla`. Mejoras de la plantilla se
 traen con `git fetch plantilla` y `git merge plantilla/main` en una rama `chore/*`.
 
+### Infraestructura local propia
+
+Este sistema es independiente de los demás proyectos Olympo: no comparte contenedores,
+bases ni Redis con ningún otro. `docker compose up -d` levanta su Postgres (puerto 5437)
+y su Redis (puerto 6387) con volúmenes propios; PHP 8.5 está aislado solo para este sitio
+con `herd isolate 8.5`.
+
 ### CD (pendiente)
 
 Deployer disparado por GitHub Actions, sin downtime: push a `develop` → pruebas,

@@ -25,14 +25,15 @@ services:
     environment:
       POSTGRES_DB: ${DB_DATABASE:-sistema_paqueterias}
       POSTGRES_USER: ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${COMPOSE_POSTGRES_PASSWORD:-}
-      POSTGRES_HOST_AUTH_METHOD: ${COMPOSE_POSTGRES_PASSWORD:+md5}
+      POSTGRES_PASSWORD: ${COMPOSE_POSTGRES_PASSWORD:?Define COMPOSE_POSTGRES_PASSWORD en .env (igual a DB_PASSWORD)}
       # Si COMPOSE_POSTGRES_PASSWORD está vacío, Postgres acepta
       # conexiones sin password (solo desarrollo local).
     ports:
       - "${COMPOSE_POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # Crea sistema_paqueterias_test la primera vez que se levanta el volumen
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_DATABASE:-sistema_paqueterias}"]
       interval: 10s
