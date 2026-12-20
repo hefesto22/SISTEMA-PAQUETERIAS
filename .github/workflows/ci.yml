@@ -83,7 +83,8 @@ jobs:
 
       - name: Security audit (Composer)
         # Falla si alguna dependencia tiene un aviso de seguridad publicado.
-        run: composer audit --no-interaction
+        # Los paquetes abandonados solo se reportan (no son una vulnerabilidad).
+        run: composer audit --no-interaction --abandoned=report
 
       - name: Setup Node
         uses: actions/setup-node@v4
