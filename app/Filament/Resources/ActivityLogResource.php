@@ -28,9 +28,11 @@ class ActivityLogResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static ?string $modelLabel = 'Registro de Actividad';
+    protected static ?string $modelLabel = 'Registro de actividad';
 
-    protected static ?string $pluralModelLabel = 'Registros de Actividad';
+    protected static ?string $pluralModelLabel = 'Registros de actividad';
+
+    protected static ?string $navigationLabel = 'Registros de actividad';
 
     protected static ?int $navigationSort = 99;
 

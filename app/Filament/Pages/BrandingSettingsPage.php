@@ -6,13 +6,14 @@ namespace App\Filament\Pages;
 
 use App\Models\BrandingSetting;
 use App\Support\ImageOptimizer;
+use BackedEnum;
 use BezhanSalleh\FilamentShield\Support\Utils;
-use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
@@ -30,6 +31,8 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 class BrandingSettingsPage extends Page
 {
     protected string $view = 'filament.pages.branding-settings';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
     public function getTitle(): string
     {
@@ -61,9 +64,8 @@ class BrandingSettingsPage extends Page
         $setting = BrandingSetting::current();
 
         $this->form->fill([
-            'logo_path'     => $setting->logo_path,
-            'favicon_path'  => $setting->favicon_path,
-            'primary_color' => $setting->primary_color,
+            'logo_path'    => $setting->logo_path,
+            'favicon_path' => $setting->favicon_path,
         ]);
     }
 
@@ -111,15 +113,6 @@ class BrandingSettingsPage extends Page
                             ->saveUploadedFileUsing(static fn (TemporaryUploadedFile $file): string => ImageOptimizer::toFavicon($file, 'branding')),
                     ])
                     ->columns(2),
-
-                Section::make('Color del panel')
-                    ->description('Tono base de botones, acentos y elementos interactivos.')
-                    ->schema([
-                        ColorPicker::make('primary_color')
-                            ->label('Color primario')
-                            ->required()
-                            ->helperText('Selecciona el color principal del sistema. Filament generará automáticamente la paleta completa de tonos.'),
-                    ]),
             ]);
     }
 
@@ -128,9 +121,8 @@ class BrandingSettingsPage extends Page
         $datos = $this->form->getState();
 
         BrandingSetting::current()->update([
-            'logo_path'     => $datos['logo_path'] ?? null,
-            'favicon_path'  => $datos['favicon_path'] ?? null,
-            'primary_color' => $datos['primary_color'] ?? '#f59e0b',
+            'logo_path'    => $datos['logo_path'] ?? null,
+            'favicon_path' => $datos['favicon_path'] ?? null,
         ]);
 
         Notification::make()

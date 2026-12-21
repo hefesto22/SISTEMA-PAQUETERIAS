@@ -1,0 +1,10 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/*
+| Look shadcn: lo pone el plugin openplain/filament-shadcn-theme desde los
+| colores del panel (AdminPanelProvider). Este archivo solo compila las clases
+| Tailwind de nuestras vistas; agrega aquí ajustes puntuales si hicieran falta.
+*/
