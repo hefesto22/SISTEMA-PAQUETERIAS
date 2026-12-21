@@ -14,13 +14,17 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
 use Filament\Widgets\AccountWidget;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Openplain\FilamentShadcnTheme\Color as ShadcnColor;
 use Throwable;
 
 class AdminPanelProvider extends PanelProvider
@@ -39,13 +43,24 @@ class AdminPanelProvider extends PanelProvider
             // Cada proyecto que herede la plantilla configura su logo,
             // favicon y color desde el panel sin tocar código.
             ->brandName(fn (): string => env('APP_BRAND_NAME', config('app.name', 'Olympo')))
-            ->brandLogo(fn (): ?string => self::brandingValue('logoUrl'))
-            ->darkModeBrandLogo(fn (): ?string => self::brandingValue('logoUrl'))
+            // Sin logo subido se usa la marca por defecto (resources/views/filament/brand/logo.blade.php)
+            ->brandLogo(fn (): string|Htmlable => self::brandingValue('logoUrl') ?? new HtmlString(view('filament.brand.logo')->render()))
+            ->darkModeBrandLogo(fn (): string|Htmlable => self::brandingValue('logoUrl') ?? new HtmlString(view('filament.brand.logo')->render()))
             ->brandLogoHeight('2.5rem')
             ->favicon(fn (): ?string => self::brandingValue('faviconUrl'))
+            // ── Diseño: tema shadcn (openplain/filament-shadcn-theme) ──
+            // Para otro tono cambia ShadcnColor::Default por Blue, Violet, Green, Rose, Red, Orange o Yellow.
             ->colors([
-                'primary' => self::primaryColorPalette(),
+                'primary' => ShadcnColor::Default,
+                'gray'    => Color::Neutral,
+                'danger'  => Color::Red,
+                'info'    => Color::Blue,
+                'success' => Color::Green,
+                'warning' => Color::Amber,
             ])
+            ->viteTheme('resources/css/filament/admin/theme.css')
+            ->maxContentWidth(Width::Full)
+            ->sidebarWidth('17rem')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
@@ -70,12 +85,18 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
             ])
             ->plugins([
-                FilamentShieldPlugin::make(),
+                FilamentShieldPlugin::make()
+                    ->navigationGroup('Administración')
+                    ->navigationLabel('Roles y permisos')
+                    ->navigationSort(2),
             ])
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
-            ->sidebarCollapsibleOnDesktop();
+            ->sidebarCollapsibleOnDesktop()
+            // Navegación sin recargar la página y aviso al salir con cambios sin guardar
+            ->spa()
+            ->unsavedChangesAlerts();
     }
 
     /**
@@ -94,26 +115,5 @@ class AdminPanelProvider extends PanelProvider
         } catch (Throwable) {
             return null;
         }
-    }
-
-    /**
-     * Genera la paleta de colores para Filament a partir del color
-     * primario configurado en BrandingSetting. Si falla, usa Amber.
-     *
-     * @return array<int|string, string>
-     */
-    private static function primaryColorPalette(): array
-    {
-        try {
-            $hex = BrandingSetting::current()->primary_color;
-
-            if (is_string($hex) && preg_match('/^#[0-9a-f]{6}$/i', $hex) === 1) {
-                return Color::hex($hex);
-            }
-        } catch (Throwable) {
-            // Tabla aún no migrada; usamos default.
-        }
-
-        return Color::Amber;
     }
 }

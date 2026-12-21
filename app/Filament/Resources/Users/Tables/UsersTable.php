@@ -34,7 +34,7 @@ class UsersTable
                 ImageColumn::make('avatar_url')
                     ->label('')
                     ->circular()
-                    ->defaultImageUrl(fn ($record) => 'https://ui-avatars.com/api/?name='.urlencode($record->name).'&color=FFFFFF&background=F59E0B'),
+                    ->defaultImageUrl(fn ($record): string => filament()->getUserAvatarUrl($record)),
 
                 TextColumn::make('name')
                     ->label('Nombre')

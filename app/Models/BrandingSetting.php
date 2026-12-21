@@ -49,7 +49,7 @@ class BrandingSetting extends Model
             self::CACHE_KEY,
             static fn (): self => self::firstOrCreate(
                 [],
-                ['primary_color' => '#f59e0b']
+                ['primary_color' => '#4f46e5']
             )
         );
 

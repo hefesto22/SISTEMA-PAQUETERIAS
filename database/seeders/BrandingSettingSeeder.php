@@ -16,7 +16,7 @@ class BrandingSettingSeeder extends Seeder
             [
                 'logo_path'     => null,
                 'favicon_path'  => null,
-                'primary_color' => '#f59e0b', // amber-500 (default Filament Olympo)
+                'primary_color' => '#4f46e5', // columna heredada de la plantilla; el color del panel lo define el tema shadcn (AdminPanelProvider)
             ]
         );
 
