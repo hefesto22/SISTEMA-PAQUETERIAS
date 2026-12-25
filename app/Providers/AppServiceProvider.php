@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Listeners\RecordUserLogin;
+use App\WhatsApp\CanalSimulado;
+use App\WhatsApp\CanalWhatsApp;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentView;
-use Illuminate\Auth\Events\Login;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Un canal mal escrito falla en vez de quedarse simulando en silencio
+        $this->app->singleton(CanalWhatsApp::class, fn (): CanalWhatsApp => match ($canal = config()->string('paqueteria.whatsapp.canal')) {
+            'simulado' => new CanalSimulado,
+            default    => throw new InvalidArgumentException("Canal de WhatsApp desconocido: {$canal}"),
+        });
     }
 
     public function boot(): void
@@ -48,7 +52,7 @@ class AppServiceProvider extends ServiceProvider
             app()->setLocale((string) config('app.locale', 'es'));
         });
 
-        // ─── Eventos ────────────────────────────────────────────────────
-        Event::listen(Login::class, RecordUserLogin::class);
+        // Los listeners de app/Listeners se registran solos (Laravel los descubre por
+        // el tipo de su handle()): registrarlos aquí también los ejecuta dos veces.
     }
 }

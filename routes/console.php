@@ -50,6 +50,15 @@ Schedule::command('backup:monitor')
     ->onOneServer()
     ->name('backup-monitor');
 
+// ─── WhatsApp ──────────────────────────────────────────────────────────
+// Recordatorios de pago. Corre cada minuto pero solo manda una vez al día,
+// a la hora elegida en el panel (Recordatorios automáticos).
+Schedule::command('whatsapp:recordatorios')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->name('whatsapp-recordatorios');
+
 // ─── Health checks ─────────────────────────────────────────────────────
 // Ejecuta los checks definidos en HealthServiceProvider y los persiste
 // si tienes result_stores activados en config/health.php.

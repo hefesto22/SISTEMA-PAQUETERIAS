@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Carbon\CarbonInterface;
+use Illuminate\Support\HtmlString;
 
 /**
  * Formatos de presentación usados en pantallas y widgets
@@ -70,6 +71,14 @@ final class Formato
         return $fecha !== null
             ? $fecha->day.' de '.self::MESES_LARGOS[$fecha->month - 1].' de '.$fecha->year
             : '—';
+    }
+
+    /**
+     * Texto de varias líneas para mostrarlo tal cual, con sus saltos.
+     */
+    public static function parrafos(string $texto): HtmlString
+    {
+        return new HtmlString(nl2br(e($texto)));
     }
 
     /**

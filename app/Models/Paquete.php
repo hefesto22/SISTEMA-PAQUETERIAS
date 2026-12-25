@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Domain\Exceptions\DiasGraciaNoEditablesException;
 use App\Domain\Exceptions\TransicionEstadoInvalidaException;
 use App\Enums\EstadoPaquete;
+use App\Events\EstadoPaqueteRegistrado;
 use App\Traits\HasAuditFields;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -104,6 +105,8 @@ class Paquete extends Model
                 'nota'            => 'Paquete creado',
                 'user_id'         => Auth::id(),
             ]);
+
+            EstadoPaqueteRegistrado::dispatch($paquete, true);
         });
 
         static::updating(function (Paquete $paquete): void {
@@ -142,6 +145,16 @@ class Paquete extends Model
     public function movimientos(): HasMany
     {
         return $this->hasMany(PaqueteMovimiento::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * Mensajes de WhatsApp de este paquete, del más nuevo al más viejo.
+     *
+     * @return HasMany<WhatsappEnvio, $this>
+     */
+    public function envios(): HasMany
+    {
+        return $this->hasMany(WhatsappEnvio::class)->latest('created_at')->latest('id');
     }
 
     // ─── Reglas de negocio ────────────────────────────────────
@@ -240,6 +253,8 @@ class Paquete extends Model
                 'nota'            => filled($nota) ? $nota : null,
                 'user_id'         => Auth::id(),
             ]);
+
+            EstadoPaqueteRegistrado::dispatch($this, false);
         });
     }
 

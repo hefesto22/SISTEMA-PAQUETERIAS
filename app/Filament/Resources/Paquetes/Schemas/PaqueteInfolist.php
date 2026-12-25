@@ -9,6 +9,7 @@ use App\Filament\Resources\Paquetes\Actions\DiasGraciaAction;
 use App\Models\ClienteTelefono;
 use App\Models\Paquete;
 use App\Models\PaqueteMovimiento;
+use App\Models\WhatsappEnvio;
 use App\Support\Formato;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -100,6 +101,34 @@ class PaqueteInfolist
                     ->inlineLabel()
                     ->columnSpanFull(),
 
+                Section::make('Mensajes de WhatsApp')
+                    ->icon(Heroicon::OutlinedChatBubbleLeftEllipsis)
+                    ->description(fn (Paquete $record): string => Formato::cantidad($record->envios()->count(), 'mensaje', 'mensajes'))
+                    ->collapsible()
+                    ->collapsed()
+                    ->visible(fn (Paquete $record): bool => $record->envios()->exists())
+                    ->schema([
+                        RepeatableEntry::make('envios')
+                            ->hiddenLabel()
+                            ->schema([
+                                TextEntry::make('plantilla_clave')
+                                    ->hiddenLabel()
+                                    ->weight(FontWeight::Medium)
+                                    ->helperText(fn (WhatsappEnvio $record): string => self::detalleEnvio($record)),
+                                TextEntry::make('estado')
+                                    ->hiddenLabel()
+                                    ->badge(),
+                                TextEntry::make('created_at')
+                                    ->hiddenLabel()
+                                    ->formatStateUsing(fn (WhatsappEnvio $record): string => Formato::fechaCorta($record->created_at)
+                                        .' '.$record->created_at?->year.', '.$record->created_at?->format('h:i a'))
+                                    ->color('gray')
+                                    ->alignEnd(),
+                            ])
+                            ->columns(3),
+                    ])
+                    ->columnSpanFull(),
+
                 Section::make('Historial de actividad')
                     ->icon(Heroicon::OutlinedClock)
                     ->description(fn (Paquete $record): string => Formato::cantidad($record->movimientos()->count(), 'registro', 'registros'))
@@ -129,6 +158,17 @@ class PaqueteInfolist
                     ])
                     ->columnSpanFull(),
             ]);
+    }
+
+    private static function detalleEnvio(WhatsappEnvio $envio): string
+    {
+        return implode(' · ', array_filter([
+            $envio->motivo->getLabel(),
+            ClienteTelefono::formatear($envio->telefono),
+            $envio->usuario?->name,
+            $envio->error,
+            $envio->simulado ? 'de prueba' : null,
+        ]));
     }
 
     private static function tituloMovimiento(PaqueteMovimiento $movimiento): string

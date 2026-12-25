@@ -10,6 +10,7 @@ use App\Filament\Widgets\EvolucionVentasChart;
 use App\Filament\Widgets\PaquetesPorEstadoChart;
 use App\Filament\Widgets\RankingVendedoresWidget;
 use App\Filament\Widgets\ResumenMetricasWidget;
+use App\Filament\Widgets\ResumenRecordatoriosWidget;
 use App\Filament\Widgets\TopClientesWidget;
 use BackedEnum;
 use Filament\Pages\Dashboard;
@@ -29,7 +30,7 @@ class Metricas extends Dashboard
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     public function getSubheading(): string
     {
@@ -45,6 +46,7 @@ class Metricas extends Dashboard
             PaquetesPorEstadoChart::class,
             RankingVendedoresWidget::class,
             TopClientesWidget::class,
+            ResumenRecordatoriosWidget::class,
         ];
     }
 

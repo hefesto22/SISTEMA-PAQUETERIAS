@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             PermisosRolesSeeder::class,
             BrandingSettingSeeder::class,
+            WhatsappSeeder::class,
         ]);
 
         // Vendedoras, clientes y paquetes de muestra: solo en local

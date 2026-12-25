@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Paquetes\Pages;
 
 use App\Filament\Resources\Paquetes\Actions\CambiarEstadoAction;
+use App\Filament\Resources\Paquetes\Actions\RecordatorioAction;
 use App\Filament\Resources\Paquetes\PaqueteResource;
 use App\Models\Paquete;
 use Filament\Actions\ActionGroup;
@@ -29,6 +30,8 @@ class ViewPaquete extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            RecordatorioAction::make()
+                ->tooltip(null),
             CambiarEstadoAction::make()
                 ->color('primary')
                 ->tooltip(null),
