@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Enums\EstadoEnvio;
+use App\Enums\MotivoEnvio;
 use App\Models\Cliente;
 use App\Models\Paquete;
 use App\Models\User;
+use App\Models\WhatsappEnvio;
+use App\Models\WhatsappPlantilla;
+use App\Services\AvisosWhatsApp;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\ClienteFactory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -48,7 +55,8 @@ class DemoSeeder extends Seeder
             return;
         }
 
-        DB::transaction(function (): void {
+        // Sin avisos: son paquetes inventados con fechas pasadas
+        AvisosWhatsApp::enSilencio(fn () => DB::transaction(function (): void {
             $this->usuario('administracion@demo.test', 'Administración', User::ROL_ADMIN);
 
             $vendedoras = collect(self::VENDEDORAS)
@@ -58,7 +66,8 @@ class DemoSeeder extends Seeder
             $clientes = $this->clientes($vendedoras);
 
             $this->paquetes($clientes);
-        });
+            $this->envios();
+        }));
 
         $this->command?->info('✓ Datos de muestra: '.count(self::VENDEDORAS).' vendedoras, '.self::CLIENTES.' clientes, '.self::PAQUETES.' paquetes.');
         $this->command?->info('  Acceso: administracion@demo.test o vendedora1@demo.test, contraseña '.self::CONTRASENA);
@@ -146,6 +155,66 @@ class DemoSeeder extends Seeder
 
             $factory->create();
         }
+    }
+
+    /**
+     * Mensajes de muestra de los últimos días, marcados como de prueba.
+     */
+    private function envios(): void
+    {
+        $plantillas = WhatsappPlantilla::query()->get()->keyBy('clave');
+
+        $paquetes = Paquete::query()
+            ->with(['cliente.telefonoPrincipal', 'vendedor'])
+            ->where('created_at', '>=', now()->subDays(25))
+            ->oldest()
+            ->get();
+
+        foreach ($paquetes as $paquete) {
+            $this->envio($paquete, $plantillas->get(WhatsappPlantilla::PAQUETE_LISTO), MotivoEnvio::Estado, $paquete->created_at);
+
+            $recordatorio = CarbonImmutable::parse($paquete->vence_at)->subDays(2)->setTime(9, 0);
+
+            if ($paquete->pagado_at === null || $recordatorio->lessThan($paquete->pagado_at)) {
+                $motivo = fake()->boolean(80) ? MotivoEnvio::Vencimiento : MotivoEnvio::Manual;
+                $this->envio($paquete, $plantillas->get(WhatsappPlantilla::RECORDATORIO_PAGO), $motivo, $recordatorio);
+            }
+
+            if ($paquete->pagado_at !== null) {
+                $this->envio($paquete, $plantillas->get(WhatsappPlantilla::PAQUETE_PAGADO), MotivoEnvio::Estado, $paquete->pagado_at);
+            }
+        }
+    }
+
+    private function envio(Paquete $paquete, ?WhatsappPlantilla $plantilla, MotivoEnvio $motivo, ?CarbonInterface $momento): void
+    {
+        if ($plantilla === null || $momento === null || $momento->isFuture()) {
+            return;
+        }
+
+        $estado = match (true) {
+            fake()->boolean(4)  => EstadoEnvio::Fallido,
+            fake()->boolean(70) => EstadoEnvio::Leido,
+            default             => EstadoEnvio::Enviado,
+        };
+
+        $envio = new WhatsappEnvio([
+            'paquete_id'      => $paquete->getKey(),
+            'plantilla_id'    => $plantilla->getKey(),
+            'plantilla_clave' => $plantilla->clave,
+            // Como se leía ese día: "vence en 2 días"
+            'mensaje'    => CarbonImmutable::withTestNow($momento, fn (): string => $plantilla->mensajePara($paquete)),
+            'telefono'   => $paquete->cliente?->telefonoPrincipal?->numero,
+            'motivo'     => $motivo,
+            'user_id'    => $motivo === MotivoEnvio::Manual ? $paquete->vendedor_id : null,
+            'estado'     => $estado,
+            'error'      => $estado === EstadoEnvio::Fallido ? 'El número no tiene WhatsApp.' : null,
+            'simulado'   => true,
+            'enviado_at' => $estado === EstadoEnvio::Fallido ? null : $momento,
+            'leido_at'   => $estado === EstadoEnvio::Leido ? $momento : null,
+        ]);
+
+        $envio->forceFill(['created_at' => $momento, 'updated_at' => $momento])->save();
     }
 
     private function estadoSegunAntiguedad(int $dias): string

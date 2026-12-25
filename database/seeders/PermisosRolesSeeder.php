@@ -16,7 +16,8 @@ use Spatie\Permission\PermissionRegistrar;
  *
  *  - admin:    todo, menos administrar roles y permisos.
  *  - vendedor: ver, crear y editar clientes y paquetes (solo los suyos:
- *              eso lo garantizan las policies y las consultas).
+ *              eso lo garantizan las policies y las consultas), y ver los
+ *              mensajes de WhatsApp de esos paquetes.
  */
 class PermisosRolesSeeder extends Seeder
 {
@@ -30,6 +31,16 @@ class PermisosRolesSeeder extends Seeder
         'View:Paquete',
         'Create:Paquete',
         'Update:Paquete',
+        'ViewAny:WhatsappEnvio',
+        'View:WhatsappEnvio',
+    ];
+
+    /** Además de los anteriores; el resto los genera Shield. */
+    private const PERMISOS_ADMIN = [
+        'ViewAny:WhatsappPlantilla',
+        'View:WhatsappPlantilla',
+        'Create:WhatsappPlantilla',
+        'Update:WhatsappPlantilla',
     ];
 
     public function run(): void
@@ -37,7 +48,7 @@ class PermisosRolesSeeder extends Seeder
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         // Por si Shield todavía no los generó (por ejemplo, en tests)
-        foreach (self::PERMISOS_VENDEDOR as $permiso) {
+        foreach ([...self::PERMISOS_VENDEDOR, ...self::PERMISOS_ADMIN] as $permiso) {
             Permission::findOrCreate($permiso, 'web');
         }
 

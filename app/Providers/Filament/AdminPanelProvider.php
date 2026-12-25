@@ -69,8 +69,9 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             // Menú plano como en el sistema de referencia: Inicio, Clientes, Paquetes,
-            // Vencidos, Pagos, Métricas y Usuarios; lo técnico va en "Sistema"
+            // Vencidos, Pagos, Envíos, Métricas y Usuarios; lo técnico va en "Sistema"
             ->navigationGroups([
+                'WhatsApp',
                 'Sistema',
             ])
             ->navigationItems([

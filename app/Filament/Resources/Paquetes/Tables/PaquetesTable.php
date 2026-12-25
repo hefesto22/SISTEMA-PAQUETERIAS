@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Paquetes\Tables;
 use App\Enums\Periodo;
 use App\Filament\Resources\Paquetes\Actions\CambiarEstadoAction;
 use App\Filament\Resources\Paquetes\Actions\DiasGraciaAction;
+use App\Filament\Resources\Paquetes\Actions\RecordatorioAction;
 use App\Models\Paquete;
 use App\Models\User;
 use App\Support\Formato;
@@ -103,6 +104,8 @@ class PaquetesTable
             ->filtersFormColumns(['md' => 4])
             ->deferFilters(false)
             ->recordActions([
+                RecordatorioAction::make()
+                    ->iconButton(),
                 DiasGraciaAction::make()
                     ->iconButton(),
                 CambiarEstadoAction::make()

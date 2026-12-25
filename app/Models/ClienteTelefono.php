@@ -83,4 +83,25 @@ class ClienteTelefono extends Model
 
         return '+504 '.substr($digitos, 0, 4).'-'.substr($digitos, 4);
     }
+
+    /**
+     * Como lo pide WhatsApp: "94872194" → "50494872194". Un número de otro
+     * país ya trae su código y se deja igual.
+     */
+    public static function internacional(?string $numero): string
+    {
+        $digitos = self::normalizar((string) $numero);
+
+        return strlen($digitos) === 8 ? '504'.$digitos : $digitos;
+    }
+
+    /**
+     * Ocho dígitos de Honduras, o de 10 a 15 con código de país.
+     */
+    public static function sirveParaWhatsApp(?string $numero): bool
+    {
+        $largo = strlen(self::normalizar((string) $numero));
+
+        return $largo === 8 || ($largo >= 10 && $largo <= 15);
+    }
 }

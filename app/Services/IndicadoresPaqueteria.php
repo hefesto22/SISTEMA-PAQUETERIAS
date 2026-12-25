@@ -8,6 +8,7 @@ use App\Enums\EstadoPaquete;
 use App\Enums\Periodo;
 use App\Models\Paquete;
 use App\Models\User;
+use App\Models\WhatsappEnvio;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +38,9 @@ final class IndicadoresPaqueteria
         'd31_60' => '31-60d',
         'd60'    => '60+d',
     ];
+
+    /** Un pago cuenta como recuperado si llega en estos días tras el recordatorio. */
+    public const DIAS_RECUPERACION = 14;
 
     /** Granularidades de la gráfica de evolución. */
     public const GRANULARIDADES = [
@@ -326,6 +330,44 @@ final class IndicadoresPaqueteria
         }
 
         return $filas;
+    }
+
+    /**
+     * Recordatorios de pago enviados en el periodo y cuántos paquetes se
+     * pagaron después. Cada paquete cuenta una vez, aunque tuviera varios.
+     *
+     * @return array{enviados: int, paquetes: int, recuperados: int}
+     */
+    public function recordatorios(): array
+    {
+        $query = WhatsappEnvio::query()
+            ->recordatoriosEnviados()
+            ->join('paquetes', 'paquetes.id', '=', 'whatsapp_envios.paquete_id')
+            ->whereIn('paquetes.id', $this->paquetes()->select('id'));
+
+        if ($this->desde !== null) {
+            $query->where('whatsapp_envios.created_at', '>=', $this->desde);
+        }
+
+        if ($this->hasta !== null) {
+            $query->where('whatsapp_envios.created_at', '<=', $this->hasta);
+        }
+
+        $fila = (array) $query->toBase()->selectRaw(
+            'count(*) as enviados,
+             count(distinct paquetes.id) as paquetes,
+             count(distinct paquetes.id) filter (
+                 where paquetes.pagado_at between whatsapp_envios.created_at
+                 and whatsapp_envios.created_at + make_interval(days => ?)
+             ) as recuperados',
+            [self::DIAS_RECUPERACION],
+        )->first();
+
+        return [
+            'enviados'    => (int) ($fila['enviados'] ?? 0),
+            'paquetes'    => (int) ($fila['paquetes'] ?? 0),
+            'recuperados' => (int) ($fila['recuperados'] ?? 0),
+        ];
     }
 
     // ─── Pagos y deuda ────────────────────────────────────────
