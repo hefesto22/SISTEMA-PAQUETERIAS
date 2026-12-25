@@ -46,7 +46,11 @@ class PaqueteResource extends Resource
      */
     public static function cantidadVencidos(): int
     {
-        return Auth::check() ? static::getEloquentQuery()->vencidos()->count() : 0;
+        $usuario = Auth::user();
+
+        return $usuario instanceof User
+            ? Paquete::query()->visiblePara($usuario)->vencidos()->count()
+            : 0;
     }
 
     /**

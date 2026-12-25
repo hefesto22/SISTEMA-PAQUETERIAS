@@ -31,6 +31,12 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *  - Si no se indica vendedor, toma el del cliente.
  *  - El estado solo cambia con cambiarEstado(), que valida el ciclo de vida
  *    y deja el movimiento en el historial.
+ *
+ * @property EstadoPaquete $estado
+ * @property CarbonInterface $vence_at
+ * @property CarbonInterface|null $pagado_at
+ * @property CarbonInterface|null $despachado_at
+ * @property CarbonInterface|null $abandonado_at
  */
 class Paquete extends Model
 {

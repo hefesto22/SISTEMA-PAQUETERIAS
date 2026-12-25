@@ -18,6 +18,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Top 10 clientes del periodo: los que más compraron (sin abandonados),
@@ -50,7 +51,7 @@ class TopClientesWidget extends TableWidget
                 Split::make([
                     TextColumn::make('posicion')
                         ->label('#')
-                        ->rowIndex()
+                        ->state(fn (Cliente $record): string => $this->posicion($record))
                         ->badge()
                         ->color('gray')
                         ->grow(false),
@@ -81,5 +82,19 @@ class TopClientesWidget extends TableWidget
             ->paginated(false)
             ->emptyStateHeading('Sin ventas en este periodo')
             ->emptyStateIcon(Heroicon::OutlinedTrophy);
+    }
+
+    /**
+     * Lugar en el top (rowIndex() repite el 1 dentro de un Split).
+     */
+    private function posicion(Cliente $cliente): string
+    {
+        $registros = $this->getTableRecords();
+
+        if (! $registros instanceof Collection) {
+            return '';
+        }
+
+        return (string) ((int) $registros->pluck('id')->search($cliente->getKey()) + 1);
     }
 }

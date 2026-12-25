@@ -68,7 +68,7 @@ class ClienteForm
                             ->schema([
                                 Select::make('departamento')
                                     ->label('Departamento')
-                                    ->options(fn (): array => config()->array('honduras.departamentos'))
+                                    ->options(fn (): array => config()->array('honduras.localizacion.departamentos'))
                                     ->searchable()
                                     ->required(),
                                 TextInput::make('ciudad')

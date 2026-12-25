@@ -13,7 +13,7 @@ return new class extends Migration
         Schema::create('cliente_direcciones', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('cliente_id')->constrained('clientes')->cascadeOnDelete();
-            // Código de config('honduras.departamentos'): CP, CR, FM…
+            // Código de config('honduras.localizacion.departamentos'): CP, CR, FM…
             $table->string('departamento', 2);
             $table->string('ciudad', 100);
             $table->text('direccion');

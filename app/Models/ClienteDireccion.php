@@ -55,7 +55,7 @@ class ClienteDireccion extends Model
 
     public static function nombreDepartamento(?string $codigo): string
     {
-        $departamentos = config()->array('honduras.departamentos');
+        $departamentos = config()->array('honduras.localizacion.departamentos');
 
         return is_string($departamentos[$codigo] ?? null) ? $departamentos[$codigo] : (string) $codigo;
     }

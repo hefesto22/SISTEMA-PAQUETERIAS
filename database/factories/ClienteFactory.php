@@ -66,7 +66,7 @@ class ClienteFactory extends Factory
     {
         return $this->afterCreating(function (Cliente $cliente): void {
             /** @var array<string, string> $departamentos */
-            $departamentos = config('honduras.departamentos', []);
+            $departamentos = config()->array('honduras.localizacion.departamentos');
             $codigo = (string) fake()->randomElement(array_keys($departamentos));
 
             $cliente->direcciones()->create([

@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Un cambio de estado de un paquete. Solo se inserta, nunca se edita.
+ *
+ * @property EstadoPaquete|null $estado_anterior
+ * @property EstadoPaquete $estado_nuevo
  */
 class PaqueteMovimiento extends Model
 {
