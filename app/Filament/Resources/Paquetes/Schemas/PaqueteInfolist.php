@@ -165,6 +165,7 @@ class PaqueteInfolist
         return implode(' · ', array_filter([
             $envio->motivo->getLabel(),
             ClienteTelefono::formatear($envio->telefono),
+            $envio->desde !== null ? 'desde '.ClienteTelefono::formatear($envio->desde) : null,
             $envio->usuario?->name,
             $envio->error,
             $envio->simulado ? 'de prueba' : null,

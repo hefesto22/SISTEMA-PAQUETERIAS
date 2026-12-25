@@ -27,7 +27,10 @@ final class AvisosWhatsApp
 {
     private static bool $enSilencio = false;
 
-    public function __construct(private readonly CanalWhatsApp $canal) {}
+    public function __construct(
+        private readonly CanalWhatsApp $canal,
+        private readonly NumerosWhatsApp $numeros,
+    ) {}
 
     /**
      * Ejecuta algo sin avisar a nadie: datos de muestra o importaciones, donde
@@ -138,6 +141,7 @@ final class AvisosWhatsApp
 
         $envio->update([
             'telefono' => $telefono,
+            'desde'    => $this->numeros->conectadoDe($envio->paquete?->vendedor_id)?->telefono,
             'estado'   => $telefono !== null ? EstadoEnvio::EnCola : EstadoEnvio::Fallido,
             'error'    => $telefono !== null ? null : self::errorDeTelefono(),
         ]);
@@ -158,6 +162,7 @@ final class AvisosWhatsApp
             'plantilla_clave' => $plantilla->clave,
             'mensaje'         => $plantilla->mensajePara($paquete),
             'telefono'        => $telefono,
+            'desde'           => $this->numeros->conectadoDe($paquete->vendedor_id)?->telefono,
             'motivo'          => $motivo,
             'estado'          => $telefono !== null ? EstadoEnvio::EnCola : EstadoEnvio::Fallido,
             'error'           => $telefono !== null ? null : self::errorDeTelefono(),

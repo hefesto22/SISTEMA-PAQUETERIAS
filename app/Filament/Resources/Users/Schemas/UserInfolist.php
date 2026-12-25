@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Models\ClienteTelefono;
+use App\Models\User;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
@@ -52,6 +54,23 @@ class UserInfolist
                             ->color('primary')
                             ->separator(',')
                             ->placeholder('Sin roles asignados'),
+                    ]),
+
+                Section::make('WhatsApp')
+                    ->icon('heroicon-o-device-phone-mobile')
+                    ->description('Los avisos de sus paquetes salen desde este número.')
+                    ->schema([
+                        Grid::make(2)->schema([
+                            TextEntry::make('whatsapp.telefono')
+                                ->label('Número')
+                                ->formatStateUsing(fn (string $state): string => ClienteTelefono::formatear($state))
+                                ->placeholder('Sin número'),
+                            TextEntry::make('conexion_whatsapp')
+                                ->label('Conexión')
+                                ->badge()
+                                ->state(fn (User $record): string => $record->estadoWhatsApp())
+                                ->color(fn (User $record): string => $record->whatsapp?->estaConectado() === true ? 'success' : 'gray'),
+                        ]),
                     ]),
 
                 Section::make('Último Acceso')

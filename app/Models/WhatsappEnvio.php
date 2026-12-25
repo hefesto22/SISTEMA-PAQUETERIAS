@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
  * @property string $mensaje
  * @property string $plantilla_clave
  * @property string|null $telefono
+ * @property string|null $desde
  * @property string|null $error
  * @property bool $simulado
  * @property CarbonInterface|null $enviado_at
@@ -41,6 +42,7 @@ class WhatsappEnvio extends Model
         'plantilla_clave',
         'mensaje',
         'telefono',
+        'desde',
         'motivo',
         'estado',
         'error',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Filament\Pages\Escritorio;
 use App\Filament\Pages\Metricas;
+use App\Filament\Pages\NumerosDeWhatsApp;
 use App\Filament\Pages\Pagos;
 use App\Filament\Pages\RecordatoriosAutomaticos;
 use App\Filament\Resources\Clientes\ClienteResource;
@@ -39,6 +40,7 @@ test('todas las pantallas abren para administración y para una vendedora', func
         PaqueteResource::getUrl('view', ['record' => $paquete]),
         PaqueteResource::getUrl('edit', ['record' => $paquete]),
         WhatsappEnvioResource::getUrl('index'),
+        NumerosDeWhatsApp::getUrl(),
         WhatsappEnvioResource::getUrl('index', ['tab' => 'fallidos']),
     ];
 

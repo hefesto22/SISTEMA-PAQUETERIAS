@@ -13,6 +13,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -22,6 +23,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Traits\HasRoles;
 use stdClass;
 
+/**
+ * @property-read WhatsappNumero|null $whatsapp
+ */
 class User extends Authenticatable implements FilamentUser
 {
     use HasAuditFields;
@@ -156,6 +160,26 @@ class User extends Authenticatable implements FilamentUser
     public function paquetesAsignados(): HasMany
     {
         return $this->hasMany(Paquete::class, 'vendedor_id');
+    }
+
+    /**
+     * Su número de WhatsApp (puede estar desconectado: ver estaConectado()).
+     *
+     * @return HasOne<WhatsappNumero, $this>
+     */
+    public function whatsapp(): HasOne
+    {
+        return $this->hasOne(WhatsappNumero::class);
+    }
+
+    public function estadoWhatsApp(): string
+    {
+        return match (true) {
+            $this->whatsapp === null           => 'Sin conectar',
+            ! $this->whatsapp->estaConectado() => 'Desconectado',
+            $this->whatsapp->simulado          => 'Conectado (prueba)',
+            default                            => 'Conectado',
+        };
     }
 
     // ─── Relaciones jerárquicas ───────────────────────────────

@@ -100,6 +100,10 @@ class WhatsappEnviosTable
                     ->label('Error')
                     ->color('danger')
                     ->visible(fn (WhatsappEnvio $record): bool => $record->error !== null),
+                TextEntry::make('desde')
+                    ->label('Desde')
+                    ->formatStateUsing(fn (string $state): string => ClienteTelefono::formatear($state))
+                    ->placeholder('El vendedor no tenía un número conectado'),
                 TextEntry::make('usuario.name')
                     ->label('Enviado por')
                     ->placeholder('El sistema'),
