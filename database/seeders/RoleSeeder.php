@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
@@ -66,5 +67,14 @@ class RoleSeeder extends Seeder
         $panelUser->syncPermissions([
             'page_MyProfilePage',
         ]);
+
+        // Roles del negocio. Sus permisos los asigna PermisosRolesSeeder,
+        // después de que Shield genera los de cada Resource.
+        foreach ([User::ROL_ADMIN, User::ROL_VENDEDOR] as $rol) {
+            Role::firstOrCreate(
+                ['name' => $rol],
+                ['guard_name' => 'web']
+            );
+        }
     }
 }
