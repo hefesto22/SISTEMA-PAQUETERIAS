@@ -34,12 +34,7 @@ class UserResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Usuarios';
 
-    protected static ?int $navigationSort = 1;
-
-    public static function getNavigationGroup(): ?string
-    {
-        return 'Administración';
-    }
+    protected static ?int $navigationSort = 6;
 
     public static function form(Schema $schema): Schema
     {
@@ -65,7 +60,10 @@ class UserResource extends Resource
         /** @var User $user */
         $user = Auth::user();
 
-        return parent::getEloquentQuery()->visibleTo($user);
+        // Administración ve a todo el equipo; el resto, solo su rama
+        return $user->esAdministrador()
+            ? parent::getEloquentQuery()
+            : parent::getEloquentQuery()->visibleTo($user);
     }
 
     /**
@@ -76,7 +74,8 @@ class UserResource extends Resource
         /** @var User $user */
         $user = Auth::user();
 
-        if ($user->hasRole(Utils::getSuperAdminName())) {
+        // Administración (superadmin y admin) gestiona a todo el equipo
+        if ($user->esAdministrador()) {
             return true;
         }
 
@@ -91,7 +90,8 @@ class UserResource extends Resource
         /** @var User $user */
         $user = Auth::user();
 
-        if ($user->hasRole(Utils::getSuperAdminName())) {
+        // Administración (superadmin y admin) gestiona a todo el equipo
+        if ($user->esAdministrador()) {
             return true;
         }
 
@@ -117,7 +117,8 @@ class UserResource extends Resource
             return false;
         }
 
-        if ($user->hasRole(Utils::getSuperAdminName())) {
+        // Administración (superadmin y admin) gestiona a todo el equipo
+        if ($user->esAdministrador()) {
             return true;
         }
 

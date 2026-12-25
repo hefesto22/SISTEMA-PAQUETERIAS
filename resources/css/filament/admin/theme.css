@@ -8,3 +8,44 @@
 | colores del panel (AdminPanelProvider). Este archivo solo compila las clases
 | Tailwind de nuestras vistas; agrega aquí ajustes puntuales si hicieran falta.
 */
+
+/*
+| Tarjetas de indicadores con fondo de color (Inicio, Pagos, Métricas),
+| como en el sistema de referencia. Se activan con ->extraAttributes()
+| en cada Stat: paq-tono paq-tono-{warning|success|info|danger|neutral|gray}.
+*/
+.fi-wi-stats-overview-stat.paq-tono-warning {
+    @apply bg-warning-50 ring-warning-200 dark:bg-warning-500/10 dark:ring-warning-500/25;
+}
+
+.fi-wi-stats-overview-stat.paq-tono-success {
+    @apply bg-success-50 ring-success-200 dark:bg-success-500/10 dark:ring-success-500/25;
+}
+
+.fi-wi-stats-overview-stat.paq-tono-info {
+    @apply bg-info-50 ring-info-200 dark:bg-info-500/10 dark:ring-info-500/25;
+}
+
+.fi-wi-stats-overview-stat.paq-tono-danger {
+    @apply bg-danger-50 ring-danger-200 dark:bg-danger-500/10 dark:ring-danger-500/25;
+}
+
+.fi-wi-stats-overview-stat.paq-tono-neutral {
+    @apply bg-gray-50 dark:bg-white/5;
+}
+
+.paq-tono-warning .fi-wi-stats-overview-stat-value {
+    @apply text-warning-700 dark:text-warning-400;
+}
+
+.paq-tono-success .fi-wi-stats-overview-stat-value {
+    @apply text-success-700 dark:text-success-400;
+}
+
+.paq-tono-info .fi-wi-stats-overview-stat-value {
+    @apply text-info-700 dark:text-info-400;
+}
+
+.paq-tono-danger .fi-wi-stats-overview-stat-value {
+    @apply text-danger-700 dark:text-danger-400;
+}

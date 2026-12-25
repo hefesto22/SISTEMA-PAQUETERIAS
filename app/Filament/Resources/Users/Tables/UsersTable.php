@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Models\User;
+use BezhanSalleh\FilamentShield\Support\Utils;
 use Exception;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -54,9 +56,27 @@ class UsersTable
                     ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('roles.name')
-                    ->label('Roles')
+                    ->label('Rol')
+                    // panel_user lo tienen todos (Shield): no aporta como etiqueta
+                    ->state(fn (User $record): array => $record->roles
+                        ->pluck('name')
+                        ->reject(fn (string $rol): bool => $rol === Utils::getPanelUserRoleName())
+                        ->values()
+                        ->all())
                     ->badge()
-                    ->color('primary')
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'super_admin' => 'Superadmin',
+                        'admin'       => 'Admin',
+                        'vendedor'    => 'Vendedor',
+                        'panel_user'  => 'Usuario',
+                        default       => ucfirst($state),
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'super_admin' => 'warning',
+                        'admin'       => 'gray',
+                        'vendedor'    => 'info',
+                        default       => 'gray',
+                    })
                     ->separator(',')
                     ->placeholder('Sin rol'),
                 ToggleColumn::make('is_active')

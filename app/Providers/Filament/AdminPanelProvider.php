@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Filament\Resources\Paquetes\PaqueteResource;
 use App\Models\BrandingSetting;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
-use Filament\Widgets\AccountWidget;
+use Filament\Support\Icons\Heroicon;
+
+use function Filament\Support\original_request;
+
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -63,12 +67,22 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('17rem')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
-            ->pages([
-                Dashboard::class,
-            ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
-            ->widgets([
-                AccountWidget::class,
+            // Menú plano como en el sistema de referencia: Inicio, Clientes, Paquetes,
+            // Vencidos, Pagos, Métricas y Usuarios; lo técnico va en "Sistema"
+            ->navigationGroups([
+                'Sistema',
+            ])
+            ->navigationItems([
+                NavigationItem::make('Vencidos')
+                    ->icon(Heroicon::OutlinedSquares2x2)
+                    ->activeIcon(Heroicon::Squares2x2)
+                    ->url(fn (): string => PaqueteResource::getUrl('index', ['tab' => 'vencidos']))
+                    ->activeWhen(fn (): bool => original_request()->routeIs(PaqueteResource::getRouteBaseName().'.index')
+                        && original_request()->query('tab') === 'vencidos')
+                    ->badge(fn (): ?string => ($vencidos = PaqueteResource::cantidadVencidos()) > 0 ? (string) $vencidos : null, color: 'danger')
+                    ->visible(fn (): bool => PaqueteResource::canViewAny())
+                    ->sort(3),
             ])
             ->middleware([
                 EncryptCookies::class,
@@ -86,7 +100,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->plugins([
                 FilamentShieldPlugin::make()
-                    ->navigationGroup('Administración')
+                    ->navigationGroup('Sistema')
                     ->navigationLabel('Roles y permisos')
                     ->navigationSort(2),
             ])

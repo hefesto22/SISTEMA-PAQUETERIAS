@@ -13,7 +13,13 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             AdminUserSeeder::class,
+            PermisosRolesSeeder::class,
             BrandingSettingSeeder::class,
         ]);
+
+        // Vendedoras, clientes y paquetes de muestra: solo en local
+        if (app()->environment('local')) {
+            $this->call(DemoSeeder::class);
+        }
     }
 }

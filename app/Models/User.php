@@ -35,6 +35,11 @@ class User extends Authenticatable implements FilamentUser
     use Notifiable;
     use SoftDeletes;
 
+    /** Roles del negocio (además de super_admin y panel_user de Shield). */
+    public const ROL_ADMIN = 'admin';
+
+    public const ROL_VENDEDOR = 'vendedor';
+
     /** @var list<string> */
     protected $fillable = [
         'name',
@@ -78,8 +83,12 @@ class User extends Authenticatable implements FilamentUser
             return false;
         }
 
-        return $this->hasRole(ShieldUtils::getSuperAdminName())
-            || $this->hasRole(ShieldUtils::getPanelUserRoleName());
+        return $this->hasAnyRole([
+            ShieldUtils::getSuperAdminName(),
+            ShieldUtils::getPanelUserRoleName(),
+            self::ROL_ADMIN,
+            self::ROL_VENDEDOR,
+        ]);
     }
 
     /**
@@ -103,6 +112,50 @@ class User extends Authenticatable implements FilamentUser
             'last_login_at' => now(),
             'last_login_ip' => $ip,
         ]);
+    }
+
+    // ─── Paquetería ───────────────────────────────────────────
+
+    /**
+     * Super admin o admin: ven la información de todos los vendedores.
+     */
+    public function esAdministrador(): bool
+    {
+        return $this->hasAnyRole([ShieldUtils::getSuperAdminName(), self::ROL_ADMIN]);
+    }
+
+    /**
+     * Un vendedor (o cualquier rol que no sea de administración)
+     * solo ve sus clientes y sus paquetes.
+     */
+    public function veSoloLoSuyo(): bool
+    {
+        return ! $this->esAdministrador();
+    }
+
+    public function esSuperAdmin(): bool
+    {
+        return $this->hasRole(ShieldUtils::getSuperAdminName());
+    }
+
+    /**
+     * Clientes asignados a este vendedor.
+     *
+     * @return HasMany<Cliente, $this>
+     */
+    public function clientesAsignados(): HasMany
+    {
+        return $this->hasMany(Cliente::class, 'vendedor_id');
+    }
+
+    /**
+     * Paquetes asignados a este vendedor.
+     *
+     * @return HasMany<Paquete, $this>
+     */
+    public function paquetesAsignados(): HasMany
+    {
+        return $this->hasMany(Paquete::class, 'vendedor_id');
     }
 
     // ─── Relaciones jerárquicas ───────────────────────────────
