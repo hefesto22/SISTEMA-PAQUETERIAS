@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
  */
 final class CanalSimulado implements CanalWhatsApp
 {
-    public function enviar(string $telefono, string $mensaje): string
+    public function enviar(MensajeSaliente $mensaje): string
     {
         return 'simulado-'.Str::uuid()->toString();
     }

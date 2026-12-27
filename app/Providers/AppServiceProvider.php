@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\ClienteTelefono;
 use App\WhatsApp\CanalSimulado;
 use App\WhatsApp\CanalWhatsApp;
+use App\WhatsApp\Meta\CanalMeta;
+use App\WhatsApp\Meta\ClienteMeta;
+use App\WhatsApp\Meta\PlantillasDeMeta;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
@@ -20,8 +24,28 @@ class AppServiceProvider extends ServiceProvider
         // Un canal mal escrito falla en vez de quedarse simulando en silencio
         $this->app->singleton(CanalWhatsApp::class, fn (): CanalWhatsApp => match ($canal = config()->string('paqueteria.whatsapp.canal')) {
             'simulado' => new CanalSimulado,
+            'meta'     => $this->app->make(CanalMeta::class),
             default    => throw new InvalidArgumentException("Canal de WhatsApp desconocido: {$canal}"),
         });
+
+        $this->app->bind(ClienteMeta::class, fn (): ClienteMeta => new ClienteMeta(
+            token: config()->string('paqueteria.whatsapp.meta.token'),
+            version: config()->string('paqueteria.whatsapp.meta.version'),
+        ));
+
+        $this->app->bind(CanalMeta::class, fn (): CanalMeta => new CanalMeta(
+            cliente: $this->app->make(ClienteMeta::class),
+            numeroGeneral: config()->string('paqueteria.whatsapp.meta.numero_id'),
+            idioma: config()->string('paqueteria.whatsapp.meta.idioma'),
+            soloA: ClienteTelefono::listaInternacional(config()->string('paqueteria.whatsapp.solo_a')),
+            enProduccion: $this->app->isProduction(),
+        ));
+
+        $this->app->bind(PlantillasDeMeta::class, fn (): PlantillasDeMeta => new PlantillasDeMeta(
+            cliente: $this->app->make(ClienteMeta::class),
+            cuenta: config()->string('paqueteria.whatsapp.meta.cuenta_id'),
+            idioma: config()->string('paqueteria.whatsapp.meta.idioma'),
+        ));
     }
 
     public function boot(): void

@@ -26,13 +26,13 @@ final class ConexionWhatsAppAction
         return Action::make('conectarWhatsApp')
             ->label('Conectar WhatsApp')
             ->icon(Heroicon::OutlinedLink)
-            ->visible(fn (User $record): bool => self::puedeManejar($record) && ! self::estaConectado($record))
+            // En el canal real no basta con escribir el número: hay que autorizarlo en
+            // Meta, y esa ventana todavía no existe
+            ->visible(fn (User $record): bool => self::enPrueba() && self::puedeManejar($record) && ! self::estaConectado($record))
             ->modalHeading(fn (User $record): string => "Conectar el WhatsApp de {$record->name}")
-            ->modalDescription(fn (): string => self::enPrueba()
-                ? 'Modo de prueba: solo se registra el número, para ver el recorrido. Todavía no se conecta con WhatsApp ni sale ningún mensaje.'
-                : 'Los avisos de sus paquetes van a salir desde este número.')
+            ->modalDescription('Modo de prueba: solo se registra el número, para ver el recorrido. Todavía no se conecta con WhatsApp ni sale ningún mensaje.')
             ->modalWidth('md')
-            ->modalSubmitActionLabel(fn (): string => self::enPrueba() ? 'Conectar (modo de prueba)' : 'Conectar')
+            ->modalSubmitActionLabel('Conectar (modo de prueba)')
             ->fillForm(fn (User $record): array => ['telefono' => $record->whatsapp->telefono ?? $record->phone])
             ->schema([
                 TextInput::make('telefono')
@@ -57,7 +57,7 @@ final class ConexionWhatsAppAction
 
                 Notification::make()
                     ->success()
-                    ->title($numero->simulado ? 'Número registrado (modo de prueba)' : 'WhatsApp conectado')
+                    ->title('Número registrado (modo de prueba)')
                     ->body('Los avisos de sus paquetes quedan a nombre de '.ClienteTelefono::formatear($numero->telefono).'.')
                     ->send();
             });

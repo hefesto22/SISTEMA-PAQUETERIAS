@@ -46,3 +46,6 @@ nbproject
 # Sistemas operativos
 ehthumbs.db
 Desktop.ini
+
+# Archivos personales que entrega Claude: el repositorio es público
+/Claude outputs/

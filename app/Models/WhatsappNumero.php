@@ -17,6 +17,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *
  * @property int $user_id
  * @property string $telefono
+ * @property string|null $meta_id
  * @property bool $simulado
  * @property CarbonInterface $conectado_at
  * @property CarbonInterface|null $desconectado_at
@@ -28,7 +29,7 @@ class WhatsappNumero extends Model
     protected $table = 'whatsapp_numeros';
 
     /** @var list<string> */
-    protected $fillable = ['user_id', 'telefono', 'simulado', 'conectado_at', 'desconectado_at'];
+    protected $fillable = ['user_id', 'telefono', 'meta_id', 'simulado', 'conectado_at', 'desconectado_at'];
 
     /**
      * @return array<string, string>

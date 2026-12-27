@@ -96,6 +96,16 @@ class ClienteTelefono extends Model
     }
 
     /**
+     * "3301-2826, 94872194" → ["50433012826", "50494872194"].
+     *
+     * @return list<string>
+     */
+    public static function listaInternacional(string $numeros): array
+    {
+        return array_values(array_filter(array_map(self::internacional(...), explode(',', $numeros))));
+    }
+
+    /**
      * Ocho dígitos de Honduras, o de 10 a 15 con código de país.
      */
     public static function sirveParaWhatsApp(?string $numero): bool

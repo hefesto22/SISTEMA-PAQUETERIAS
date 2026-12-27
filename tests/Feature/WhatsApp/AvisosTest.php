@@ -14,6 +14,7 @@ use App\Models\WhatsappReglaEstado;
 use App\Services\AvisosWhatsApp;
 use App\WhatsApp\CanalWhatsApp;
 use App\WhatsApp\MensajeRechazadoException;
+use App\WhatsApp\MensajeSaliente;
 use App\WhatsApp\VariablesDePlantilla;
 use Database\Seeders\WhatsappSeeder;
 use Illuminate\Support\Facades\DB;
@@ -37,9 +38,9 @@ function usarCanal(Closure $enviar): void
     {
         public function __construct(private readonly Closure $enviar) {}
 
-        public function enviar(string $telefono, string $mensaje): string
+        public function enviar(MensajeSaliente $mensaje): string
         {
-            return ($this->enviar)($telefono, $mensaje);
+            return ($this->enviar)($mensaje);
         }
 
         public function esSimulado(): bool
@@ -126,8 +127,8 @@ test('un cliente sin teléfono queda como fallido y se puede reintentar', functi
 
 test('el canal recibe el número con código de país', function (): void {
     $recibidos = new ArrayObject;
-    usarCanal(function (string $telefono) use ($recibidos): string {
-        $recibidos->append($telefono);
+    usarCanal(function (MensajeSaliente $mensaje) use ($recibidos): string {
+        $recibidos->append($mensaje->telefono);
 
         return 'wamid.1';
     });

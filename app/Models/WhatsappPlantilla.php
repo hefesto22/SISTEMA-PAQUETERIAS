@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\EstadoPlantillaMeta;
+use App\WhatsApp\Meta\TextoMeta;
 use App\WhatsApp\VariablesDePlantilla;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +19,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string $nombre
  * @property string $cuerpo
  * @property bool $activa
+ * @property string|null $meta_id
+ * @property EstadoPlantillaMeta|null $meta_estado
+ * @property string|null $meta_cuerpo
+ * @property string|null $meta_motivo
  */
 class WhatsappPlantilla extends Model
 {
@@ -31,7 +37,7 @@ class WhatsappPlantilla extends Model
     protected $table = 'whatsapp_plantillas';
 
     /** @var list<string> */
-    protected $fillable = ['clave', 'nombre', 'cuerpo', 'activa'];
+    protected $fillable = ['clave', 'nombre', 'cuerpo', 'activa', 'meta_id', 'meta_estado', 'meta_cuerpo', 'meta_motivo'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['activa' => true];
@@ -41,12 +47,38 @@ class WhatsappPlantilla extends Model
      */
     protected function casts(): array
     {
-        return ['activa' => 'boolean'];
+        return [
+            'activa'      => 'boolean',
+            'meta_estado' => EstadoPlantillaMeta::class,
+        ];
     }
 
     public function mensajePara(Paquete $paquete): string
     {
         return VariablesDePlantilla::reemplazar($this->cuerpo, $paquete);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function parametrosPara(Paquete $paquete): array
+    {
+        return VariablesDePlantilla::parametros($this->cuerpo, $paquete);
+    }
+
+    /**
+     * El texto del panel ya no es el que Meta revisó.
+     */
+    public function cambioDesdeLaRevision(): bool
+    {
+        return $this->meta_cuerpo !== null && $this->meta_cuerpo !== TextoMeta::cuerpo($this->cuerpo);
+    }
+
+    public function estaAprobadaPorMeta(): bool
+    {
+        return $this->meta_estado === EstadoPlantillaMeta::Aprobada
+            && $this->meta_cuerpo !== null
+            && ! $this->cambioDesdeLaRevision();
     }
 
     public function getActivitylogOptions(): LogOptions

@@ -17,8 +17,8 @@ final class NumerosWhatsApp
     public function __construct(private readonly CanalWhatsApp $canal) {}
 
     /**
-     * Hoy solo registra el número. Con la cuenta de Meta lista, este paso
-     * será la ventana donde el dueño autoriza la conexión.
+     * Solo registra el número. Para que de verdad mande falta su meta_id, que
+     * lo dará la ventana de Meta donde el dueño autoriza la conexión.
      */
     public function conectar(User $usuario, string $telefono): WhatsappNumero
     {
@@ -48,6 +48,20 @@ final class NumerosWhatsApp
             ->where('telefono', ClienteTelefono::normalizar($telefono))
             ->where('user_id', '<>', $usuario->id)
             ->exists();
+    }
+
+    /**
+     * Desde qué número propio puede salir un aviso de este usuario. En el
+     * canal real solo sirve un número ya autorizado en Meta; si no lo hay,
+     * sale del número general.
+     */
+    public function origenDe(?int $usuarioId): ?string
+    {
+        $numero = $this->conectadoDe($usuarioId);
+
+        return $this->canal->esSimulado() || $numero?->meta_id !== null
+            ? $numero?->telefono
+            : null;
     }
 
     public function conectadoDe(?int $usuarioId): ?WhatsappNumero

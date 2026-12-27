@@ -103,7 +103,7 @@ class WhatsappEnviosTable
                 TextEntry::make('desde')
                     ->label('Desde')
                     ->formatStateUsing(fn (string $state): string => ClienteTelefono::formatear($state))
-                    ->placeholder('El vendedor no tenía un número conectado'),
+                    ->placeholder('Número general: el vendedor no tenía uno conectado'),
                 TextEntry::make('usuario.name')
                     ->label('Enviado por')
                     ->placeholder('El sistema'),
@@ -132,7 +132,7 @@ class WhatsappEnviosTable
             })
             ->requiresConfirmation()
             ->modalHeading('Reintentar el envío')
-            ->modalDescription('Se manda el mismo mensaje al teléfono que el cliente tiene registrado ahora.')
+            ->modalDescription('Se manda de nuevo, con el texto vigente de la plantilla, al teléfono que el cliente tiene registrado ahora.')
             ->modalSubmitActionLabel('Reintentar')
             ->action(function (WhatsappEnvio $record): void {
                 RecordatorioAction::notificar(app(AvisosWhatsApp::class)->reintentar($record));

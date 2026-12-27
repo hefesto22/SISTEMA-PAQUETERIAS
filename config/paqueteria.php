@@ -34,13 +34,29 @@ return [
     | WhatsApp
     |--------------------------------------------------------------------------
     |
-    | "simulado" registra los mensajes pero no le manda nada a nadie. El canal
-    | real se agrega cuando se conecte la cuenta de WhatsApp Business.
+    | "simulado" registra los mensajes pero no le manda nada a nadie; "meta"
+    | los manda de verdad con la API oficial de WhatsApp.
+    |
+    | solo_a es una lista de teléfonos separados por coma: si tiene algo, no se
+    | le manda a nadie más. Fuera de producción es obligatoria.
     |
     */
 
     'whatsapp' => [
         'canal' => env('WHATSAPP_CANAL', 'simulado'),
+
+        'solo_a' => (string) env('WHATSAPP_SOLO_A', ''),
+
+        'meta' => [
+            'token'     => (string) env('WHATSAPP_META_TOKEN', ''),
+            'numero_id' => (string) env('WHATSAPP_META_NUMERO_ID', ''),
+            'cuenta_id' => (string) env('WHATSAPP_META_CUENTA_ID', ''),
+            // Con estos dos se comprueba que un aviso de verdad viene de Meta
+            'app_secret'   => (string) env('WHATSAPP_META_APP_SECRET', ''),
+            'verificacion' => (string) env('WHATSAPP_META_VERIFICACION', ''),
+            'version'      => env('WHATSAPP_META_VERSION', 'v25.0'),
+            'idioma'       => env('WHATSAPP_META_IDIOMA', 'es'),
+        ],
     ],
 
 ];

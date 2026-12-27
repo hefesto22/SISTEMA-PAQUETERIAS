@@ -16,6 +16,9 @@ final class VariablesDePlantilla
 {
     private const PATRON = '/\{\{\s*([a-z_.]+)\s*\}\}/i';
 
+    /** Siempre vale lo mismo: no depende del paquete. */
+    public const NEGOCIO = 'negocio.nombre';
+
     /** Variable => ejemplo de lo que se verá en el mensaje. */
     public const DISPONIBLES = [
         'cliente.nombre'             => 'María López',
@@ -31,6 +34,52 @@ final class VariablesDePlantilla
     public static function reemplazar(string $cuerpo, Paquete $paquete): string
     {
         return self::sustituir($cuerpo, self::valores($paquete));
+    }
+
+    /**
+     * Las variables que dependen del paquete, con su valor.
+     *
+     * @return array<string, string>
+     */
+    public static function parametros(string $cuerpo, Paquete $paquete): array
+    {
+        return array_intersect_key(self::valores($paquete), array_flip(self::usadas($cuerpo)));
+    }
+
+    /**
+     * Variables del texto que dependen del paquete, en el orden en que aparecen.
+     *
+     * @return list<key-of<self::DISPONIBLES>>
+     */
+    public static function usadas(string $cuerpo): array
+    {
+        preg_match_all(self::PATRON, $cuerpo, $coincidencias);
+
+        $usadas = [];
+
+        foreach (array_unique($coincidencias[1]) as $variable) {
+            if ($variable !== self::NEGOCIO && array_key_exists($variable, self::DISPONIBLES)) {
+                $usadas[] = $variable;
+            }
+        }
+
+        return $usadas;
+    }
+
+    /**
+     * Cambia cada variable conocida por lo que devuelva la función.
+     *
+     * @param callable(string): string $cambiar
+     */
+    public static function transformar(string $cuerpo, callable $cambiar): string
+    {
+        return (string) preg_replace_callback(
+            self::PATRON,
+            fn (array $coincidencia): string => array_key_exists($coincidencia[1], self::DISPONIBLES)
+                ? $cambiar($coincidencia[1])
+                : $coincidencia[0],
+            $cuerpo,
+        );
     }
 
     /**
@@ -102,10 +151,6 @@ final class VariablesDePlantilla
      */
     private static function sustituir(string $cuerpo, array $valores): string
     {
-        return (string) preg_replace_callback(
-            self::PATRON,
-            fn (array $coincidencia): string => $valores[$coincidencia[1]] ?? $coincidencia[0],
-            $cuerpo,
-        );
+        return self::transformar($cuerpo, fn (string $variable): string => $valores[$variable]);
     }
 }

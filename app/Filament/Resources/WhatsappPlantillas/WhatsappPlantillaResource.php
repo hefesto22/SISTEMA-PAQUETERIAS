@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\WhatsappPlantillas;
 
+use App\Enums\EstadoPlantillaMeta;
 use App\Filament\Resources\WhatsappPlantillas\Pages\ManageWhatsappPlantillas;
 use App\Models\WhatsappPlantilla;
+use App\Services\AvisosWhatsApp;
 use App\Support\Formato;
+use App\WhatsApp\Meta\TextoMeta;
 use App\WhatsApp\VariablesDePlantilla;
 use BackedEnum;
 use Closure;
@@ -82,6 +85,8 @@ class WhatsappPlantillaResource extends Resource
 
                         if ($desconocidas !== []) {
                             $fail('Esta variable no existe: {{'.implode('}}, {{', $desconocidas).'}}');
+                        } elseif (($problema = TextoMeta::problema((string) $value)) !== null) {
+                            $fail($problema);
                         }
                     }),
                 TextEntry::make('vista_previa')
@@ -108,9 +113,18 @@ class WhatsappPlantillaResource extends Resource
                     ->description(fn (WhatsappPlantilla $record): string => $record->clave),
                 TextColumn::make('cuerpo')
                     ->label('Mensaje')
-                    ->limit(90)
+                    ->limit(60)
                     ->color('gray')
                     ->visibleFrom('md'),
+                TextColumn::make('meta_estado')
+                    ->label('En Meta')
+                    ->badge()
+                    ->state(fn (WhatsappPlantilla $record): EstadoPlantillaMeta|string => $record->cambioDesdeLaRevision()
+                        ? 'Cambió: falta enviarla'
+                        : $record->meta_estado ?? 'Sin enviar')
+                    ->color(fn (EstadoPlantillaMeta|string $state): string => $state instanceof EstadoPlantillaMeta ? $state->getColor() : 'gray')
+                    ->tooltip(fn (WhatsappPlantilla $record): ?string => $record->meta_motivo)
+                    ->visible(fn (): bool => ! app(AvisosWhatsApp::class)->esSimulado()),
                 IconColumn::make('activa')
                     ->label('Activa')
                     ->boolean(),

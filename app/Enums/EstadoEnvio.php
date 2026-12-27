@@ -16,46 +16,60 @@ enum EstadoEnvio: string implements HasColor, HasIcon, HasLabel
 {
     case EnCola = 'en_cola';
     case Enviado = 'enviado';
+    case Entregado = 'entregado';
     case Leido = 'leido';
     case Fallido = 'fallido';
 
     public function getLabel(): string
     {
         return match ($this) {
-            self::EnCola  => 'En cola',
-            self::Enviado => 'Enviado',
-            self::Leido   => 'Leído',
-            self::Fallido => 'Fallido',
+            self::EnCola    => 'En cola',
+            self::Enviado   => 'Enviado',
+            self::Entregado => 'Entregado',
+            self::Leido     => 'Leído',
+            self::Fallido   => 'Fallido',
         };
     }
 
     public function getColor(): string
     {
         return match ($this) {
-            self::EnCola  => 'gray',
-            self::Enviado => 'success',
-            self::Leido   => 'info',
-            self::Fallido => 'danger',
+            self::EnCola                   => 'gray',
+            self::Enviado, self::Entregado => 'success',
+            self::Leido                    => 'info',
+            self::Fallido                  => 'danger',
         };
     }
 
     public function getIcon(): Heroicon
     {
         return match ($this) {
-            self::EnCola  => Heroicon::OutlinedClock,
-            self::Enviado => Heroicon::OutlinedCheck,
-            self::Leido   => Heroicon::OutlinedEye,
-            self::Fallido => Heroicon::OutlinedExclamationCircle,
+            self::EnCola    => Heroicon::OutlinedClock,
+            self::Enviado   => Heroicon::OutlinedCheck,
+            self::Entregado => Heroicon::OutlinedCheckCircle,
+            self::Leido     => Heroicon::OutlinedEye,
+            self::Fallido   => Heroicon::OutlinedExclamationCircle,
         };
     }
 
     /**
-     * Los estados de un mensaje que sí salió (un leído también se envió).
+     * Los estados de un mensaje que sí salió (uno entregado o leído también se envió).
      *
      * @return list<self>
      */
     public static function salieron(): array
     {
-        return [self::Enviado, self::Leido];
+        return [self::Enviado, self::Entregado, self::Leido];
+    }
+
+    /**
+     * WhatsApp avisa cada paso por separado y pueden llegar en desorden:
+     * un "entregado" atrasado no debe borrar un "leído".
+     */
+    public function esAnteriorA(self $otro): bool
+    {
+        $orden = [self::EnCola, self::Enviado, self::Entregado, self::Leido];
+
+        return array_search($this, $orden, true) < array_search($otro, $orden, true);
     }
 }

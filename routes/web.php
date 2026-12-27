@@ -18,3 +18,14 @@ declare(strict_types=1);
 | Las rutas internas del panel (/login, /dashboard, /users, /shield/roles,
 | /horizon, etc.) las gestiona Filament automáticamente.
 */
+
+use App\Http\Controllers\WebhookWhatsAppController;
+use Illuminate\Support\Facades\Route;
+
+// Avisos de Meta sobre los mensajes de WhatsApp (se autentica con su firma)
+Route::controller(WebhookWhatsAppController::class)
+    ->withoutMiddleware('web')
+    ->group(function (): void {
+        Route::get('webhooks/whatsapp', 'verificar');
+        Route::post('webhooks/whatsapp', 'recibir');
+    });

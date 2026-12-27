@@ -22,8 +22,11 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
  * @property string|null $telefono
  * @property string|null $desde
  * @property string|null $error
+ * @property string|null $externo_id
+ * @property array<string, string>|null $parametros
  * @property bool $simulado
  * @property CarbonInterface|null $enviado_at
+ * @property CarbonInterface|null $entregado_at
  * @property CarbonInterface|null $leido_at
  * @property CarbonInterface|null $created_at
  * @property-read Paquete|null $paquete
@@ -41,6 +44,7 @@ class WhatsappEnvio extends Model
         'user_id',
         'plantilla_clave',
         'mensaje',
+        'parametros',
         'telefono',
         'desde',
         'motivo',
@@ -50,6 +54,7 @@ class WhatsappEnvio extends Model
         'simulado',
         'clave_unica',
         'enviado_at',
+        'entregado_at',
         'leido_at',
     ];
 
@@ -59,11 +64,13 @@ class WhatsappEnvio extends Model
     protected function casts(): array
     {
         return [
-            'motivo'     => MotivoEnvio::class,
-            'estado'     => EstadoEnvio::class,
-            'simulado'   => 'boolean',
-            'enviado_at' => 'datetime',
-            'leido_at'   => 'datetime',
+            'motivo'       => MotivoEnvio::class,
+            'estado'       => EstadoEnvio::class,
+            'simulado'     => 'boolean',
+            'parametros'   => 'array',
+            'enviado_at'   => 'datetime',
+            'entregado_at' => 'datetime',
+            'leido_at'     => 'datetime',
         ];
     }
 

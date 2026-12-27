@@ -141,9 +141,10 @@ final class AvisosWhatsApp
 
         $envio->update([
             'telefono' => $telefono,
-            'desde'    => $this->numeros->conectadoDe($envio->paquete?->vendedor_id)?->telefono,
+            'desde'    => $this->numeros->origenDe($envio->paquete?->vendedor_id),
             'estado'   => $telefono !== null ? EstadoEnvio::EnCola : EstadoEnvio::Fallido,
             'error'    => $telefono !== null ? null : self::errorDeTelefono(),
+            ...$this->contenidoVigente($envio),
         ]);
 
         return $this->entregar($envio);
@@ -161,8 +162,9 @@ final class AvisosWhatsApp
             'plantilla_id'    => $plantilla->getKey(),
             'plantilla_clave' => $plantilla->clave,
             'mensaje'         => $plantilla->mensajePara($paquete),
+            'parametros'      => $plantilla->parametrosPara($paquete),
             'telefono'        => $telefono,
-            'desde'           => $this->numeros->conectadoDe($paquete->vendedor_id)?->telefono,
+            'desde'           => $this->numeros->origenDe($paquete->vendedor_id),
             'motivo'          => $motivo,
             'estado'          => $telefono !== null ? EstadoEnvio::EnCola : EstadoEnvio::Fallido,
             'error'           => $telefono !== null ? null : self::errorDeTelefono(),
@@ -191,6 +193,26 @@ final class AvisosWhatsApp
         }
 
         return $envio->refresh();
+    }
+
+    /**
+     * El texto se arma de nuevo al reintentar: Meta manda la plantilla como
+     * está hoy, y Envíos tiene que mostrar lo que de verdad recibió el cliente.
+     *
+     * @return array<string, mixed>
+     */
+    private function contenidoVigente(WhatsappEnvio $envio): array
+    {
+        $plantilla = WhatsappPlantilla::query()->where('clave', $envio->plantilla_clave)->first();
+
+        if ($plantilla === null || $envio->paquete === null) {
+            return [];
+        }
+
+        return [
+            'mensaje'    => $plantilla->mensajePara($envio->paquete),
+            'parametros' => $plantilla->parametrosPara($envio->paquete),
+        ];
     }
 
     private function telefono(Paquete $paquete): ?string

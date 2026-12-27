@@ -9,6 +9,7 @@ use App\Models\ClienteTelefono;
 use App\Models\WhatsappEnvio;
 use App\WhatsApp\CanalWhatsApp;
 use App\WhatsApp\MensajeRechazadoException;
+use App\WhatsApp\MensajeSaliente;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -43,10 +44,13 @@ final class EnviarMensajeWhatsApp implements ShouldQueue
         }
 
         try {
-            $externoId = $canal->enviar(
-                ClienteTelefono::internacional($this->envio->telefono),
-                $this->envio->mensaje,
-            );
+            $externoId = $canal->enviar(new MensajeSaliente(
+                telefono: ClienteTelefono::internacional($this->envio->telefono),
+                texto: $this->envio->mensaje,
+                plantilla: $this->envio->plantilla_clave,
+                desde: $this->envio->desde,
+                parametros: $this->envio->parametros ?? [],
+            ));
         } catch (MensajeRechazadoException $e) {
             $this->envio->marcarFallido($e->getMessage());
 
