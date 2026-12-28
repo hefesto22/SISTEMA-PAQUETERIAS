@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Aquí avisa Meta qué pasó con cada mensaje y con la revisión de las
+ * Aquí avisa Meta (o Kapso, que reenvía lo mismo) qué pasó con cada mensaje y con la revisión de las
  * plantillas. La dirección es pública: lo que no venga firmado se rechaza.
  */
 final class WebhookWhatsAppController
@@ -36,10 +36,7 @@ final class WebhookWhatsAppController
 
     public function recibir(Request $request): Response
     {
-        $secreto = config()->string('paqueteria.whatsapp.meta.app_secret');
-        $firma = 'sha256='.hash_hmac('sha256', $request->getContent(), $secreto);
-
-        abort_unless($secreto !== '' && hash_equals($firma, (string) $request->header('X-Hub-Signature-256')), 403);
+        abort_unless($this->estaFirmado($request), 403);
 
         foreach ((array) $request->json('entry') as $entrada) {
             foreach ((array) data_get($entrada, 'changes') as $cambio) {
@@ -52,6 +49,18 @@ final class WebhookWhatsAppController
         }
 
         return response()->noContent(200);
+    }
+
+    private function estaFirmado(Request $request): bool
+    {
+        [$ajuste, $cabecera, $prefijo] = config()->string('paqueteria.whatsapp.canal') === 'kapso'
+            ? ['kapso', 'X-Webhook-Signature', '']
+            : ['meta', 'X-Hub-Signature-256', 'sha256='];
+
+        $secreto = config()->string("paqueteria.whatsapp.{$ajuste}.app_secret");
+        $firma = $prefijo.hash_hmac('sha256', $request->getContent(), $secreto);
+
+        return $secreto !== '' && hash_equals($firma, (string) $request->header($cabecera));
     }
 
     /**

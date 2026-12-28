@@ -23,29 +23,44 @@ class AppServiceProvider extends ServiceProvider
     {
         // Un canal mal escrito falla en vez de quedarse simulando en silencio
         $this->app->singleton(CanalWhatsApp::class, fn (): CanalWhatsApp => match ($canal = config()->string('paqueteria.whatsapp.canal')) {
-            'simulado' => new CanalSimulado,
-            'meta'     => $this->app->make(CanalMeta::class),
-            default    => throw new InvalidArgumentException("Canal de WhatsApp desconocido: {$canal}"),
+            'simulado'      => new CanalSimulado,
+            'meta', 'kapso' => $this->app->make(CanalMeta::class),
+            default         => throw new InvalidArgumentException("Canal de WhatsApp desconocido: {$canal}"),
         });
 
         $this->app->bind(ClienteMeta::class, fn (): ClienteMeta => new ClienteMeta(
-            token: config()->string('paqueteria.whatsapp.meta.token'),
-            version: config()->string('paqueteria.whatsapp.meta.version'),
+            token: $this->whatsapp('token'),
+            version: $this->whatsapp('version'),
+            porKapso: $this->porKapso(),
         ));
 
         $this->app->bind(CanalMeta::class, fn (): CanalMeta => new CanalMeta(
             cliente: $this->app->make(ClienteMeta::class),
-            numeroGeneral: config()->string('paqueteria.whatsapp.meta.numero_id'),
-            idioma: config()->string('paqueteria.whatsapp.meta.idioma'),
+            numeroGeneral: $this->whatsapp('numero_id'),
+            idioma: $this->whatsapp('idioma'),
             soloA: ClienteTelefono::listaInternacional(config()->string('paqueteria.whatsapp.solo_a')),
             enProduccion: $this->app->isProduction(),
+            soloTexto: $this->porKapso() && config()->boolean('paqueteria.whatsapp.kapso.pruebas'),
         ));
 
         $this->app->bind(PlantillasDeMeta::class, fn (): PlantillasDeMeta => new PlantillasDeMeta(
             cliente: $this->app->make(ClienteMeta::class),
-            cuenta: config()->string('paqueteria.whatsapp.meta.cuenta_id'),
-            idioma: config()->string('paqueteria.whatsapp.meta.idioma'),
+            cuenta: $this->whatsapp('cuenta_id'),
+            idioma: $this->whatsapp('idioma'),
         ));
+    }
+
+    /**
+     * Un ajuste de la conexión en uso: la directa con Meta o la de Kapso.
+     */
+    private function whatsapp(string $ajuste): string
+    {
+        return config()->string('paqueteria.whatsapp.'.($this->porKapso() ? 'kapso' : 'meta').'.'.$ajuste);
+    }
+
+    private function porKapso(): bool
+    {
+        return config()->string('paqueteria.whatsapp.canal') === 'kapso';
     }
 
     public function boot(): void

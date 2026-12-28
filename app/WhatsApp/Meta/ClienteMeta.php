@@ -6,21 +6,26 @@ namespace App\WhatsApp\Meta;
 
 use App\WhatsApp\MensajeRechazadoException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Llamadas a la API de Meta. Separa los errores definitivos (excepción de
+ * Llamadas a la API de Meta, directo o a través de Kapso, que recibe y
+ * contesta lo mismo pero se identifica con su propia clave. Separa los errores definitivos (excepción de
  * rechazo) de los pasajeros (cualquier otra), que la cola vuelve a intentar.
  */
 final readonly class ClienteMeta
 {
-    private const URL = 'https://graph.facebook.com';
+    private const META = 'https://graph.facebook.com';
+
+    private const KAPSO = 'https://api.kapso.ai/meta/whatsapp';
 
     public function __construct(
         private string $token,
         private string $version,
+        public bool $porKapso = false,
     ) {}
 
     /**
@@ -52,12 +57,18 @@ final readonly class ClienteMeta
     private function llamar(string $metodo, string $ruta, array $datos): array
     {
         if ($this->token === '') {
-            throw new MensajeRechazadoException('Falta configurar el token de WhatsApp (WHATSAPP_META_TOKEN).');
+            throw new MensajeRechazadoException($this->porKapso
+                ? 'Falta configurar la clave de Kapso (WHATSAPP_KAPSO_TOKEN).'
+                : 'Falta configurar el token de WhatsApp (WHATSAPP_META_TOKEN).');
         }
 
         try {
-            $respuesta = Http::baseUrl(self::URL.'/'.$this->version)
-                ->withToken($this->token)
+            $respuesta = Http::baseUrl(($this->porKapso ? self::KAPSO : self::META).'/'.$this->version)
+                ->when(
+                    $this->porKapso,
+                    fn (PendingRequest $peticion) => $peticion->withHeader('X-API-Key', $this->token),
+                    fn (PendingRequest $peticion) => $peticion->withToken($this->token),
+                )
                 ->acceptJson()
                 ->connectTimeout(5)
                 ->timeout(15)
@@ -84,6 +95,10 @@ final readonly class ClienteMeta
 
     private function fallar(Response $respuesta): never
     {
+        if ($this->porKapso) {
+            ErrorDeKapso::revisar($respuesta);
+        }
+
         $codigo = $respuesta->json('error.code');
         $detalle = $respuesta->json('error.error_user_msg')
             ?? $respuesta->json('error.error_data.details')

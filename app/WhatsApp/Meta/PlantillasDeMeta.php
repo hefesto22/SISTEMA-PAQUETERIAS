@@ -27,7 +27,7 @@ final readonly class PlantillasDeMeta
     public function sincronizar(): array
     {
         if ($this->cuenta === '') {
-            throw new MensajeRechazadoException('Falta la cuenta de WhatsApp Business (WHATSAPP_META_CUENTA_ID).');
+            throw new MensajeRechazadoException('Falta la cuenta de WhatsApp Business ('.($this->cliente->porKapso ? 'WHATSAPP_KAPSO_CUENTA_ID' : 'WHATSAPP_META_CUENTA_ID').').');
         }
 
         $enMeta = $this->enMeta();
@@ -60,8 +60,9 @@ final readonly class PlantillasDeMeta
     private function enMeta(): array
     {
         $respuesta = $this->cliente->get("{$this->cuenta}/message_templates", [
-            'fields' => 'id,name,language,status,rejected_reason,components',
-            'limit'  => 200,
+            'limit' => 100,
+            // Kapso no permite elegir los campos: siempre los manda todos
+            ...($this->cliente->porKapso ? [] : ['fields' => 'id,name,language,status,rejected_reason,components']),
         ]);
 
         $plantillas = [];
@@ -113,14 +114,23 @@ final readonly class PlantillasDeMeta
         }
 
         $cuerpo = TextoMeta::cuerpo($plantilla->cuerpo);
-        $componentes = [$this->componente($plantilla->cuerpo, $cuerpo)];
+        $datos = [
+            'name'             => $plantilla->clave,
+            'language'         => $this->idioma,
+            'category'         => 'UTILITY',
+            'parameter_format' => 'NAMED',
+            'components'       => [$this->componente($plantilla->cuerpo, $cuerpo)],
+        ];
 
         if ($plantilla->meta_id !== null) {
             if ($plantilla->meta_estado?->sePuedeEditar() !== true) {
                 throw new MensajeRechazadoException('Meta todavía está revisando la versión anterior; intenta de nuevo cuando termine.');
             }
 
-            $this->cliente->post($plantilla->meta_id, ['components' => $componentes]);
+            $this->cliente->porKapso
+                ? $this->cliente->post("{$this->cuenta}/message_templates?hsm_id={$plantilla->meta_id}", $datos)
+                : $this->cliente->post($plantilla->meta_id, ['components' => $datos['components']]);
+
             $plantilla->update([
                 'meta_estado' => EstadoPlantillaMeta::Pendiente,
                 'meta_cuerpo' => $cuerpo,
@@ -130,13 +140,7 @@ final readonly class PlantillasDeMeta
             return;
         }
 
-        $creada = $this->cliente->post("{$this->cuenta}/message_templates", [
-            'name'             => $plantilla->clave,
-            'language'         => $this->idioma,
-            'category'         => 'UTILITY',
-            'parameter_format' => 'NAMED',
-            'components'       => $componentes,
-        ]);
+        $creada = $this->cliente->post("{$this->cuenta}/message_templates", $datos);
 
         $plantilla->update([
             'meta_id'     => $creada['id'] ?? null,
