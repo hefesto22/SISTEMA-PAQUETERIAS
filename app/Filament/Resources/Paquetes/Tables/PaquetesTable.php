@@ -8,24 +8,28 @@ use App\Enums\Periodo;
 use App\Filament\Resources\Paquetes\Actions\CambiarEstadoAction;
 use App\Filament\Resources\Paquetes\Actions\DiasGraciaAction;
 use App\Filament\Resources\Paquetes\Actions\RecordatorioAction;
+use App\Filament\Resources\Paquetes\Pages\ListPaquetes;
+use App\Filament\Resources\Paquetes\PaqueteResource;
+use App\Models\ClienteTelefono;
 use App\Models\Paquete;
 use App\Models\User;
+use App\Support\FichaPaquete;
 use App\Support\Formato;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\ToggleButtons;
+use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Support\Enums\FontFamily;
 use Filament\Support\Enums\FontWeight;
-use Filament\Support\Enums\TextSize;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Column;
-use Filament\Tables\Columns\Layout\Component;
-use Filament\Tables\Columns\Layout\Split;
-use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -36,9 +40,9 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Lista de paquetes como en el sistema de referencia: cada fila es una
- * tarjeta (cliente, vendedor, precio, prendas, vencimiento y estado), con
- * filtro rápido de fecha arriba y los vencidos marcados en rojo.
+ * Lista de paquetes: una fila por paquete con su plazo en palabras y el botón
+ * del paso que sigue. En pantallas chicas cada fila se dibuja como tarjeta
+ * (columna "tarjeta" y los estilos .paq-tarjeta del tema).
  */
 class PaquetesTable
 {
@@ -56,37 +60,44 @@ class PaquetesTable
     public static function configure(Table $table): Table
     {
         return $table
-            // El cliente se carga aunque esté archivado, para que el paquete siga mostrando de quién es
-            ->modifyQueryUsing(fn ($query) => $query
-                ->with(['cliente' => fn ($clientes) => $clientes->withTrashed(), 'vendedor'])
+            ->modifyQueryUsing(fn ($query) => self::conRelaciones($query)
                 ->withoutGlobalScopes([SoftDeletingScope::class]))
             ->columns(self::columnas())
+            ->extraAttributes(['class' => 'paq-tabla'])
+            // Sin esto Filament llevaría a Editar, por estar en el menú de la fila
+            ->recordUrl(fn (Paquete $record): string => PaqueteResource::getUrl('view', ['record' => $record]))
             ->recordClasses(fn (Paquete $record): ?string => self::clasesDeFila($record))
             ->defaultSort('created_at', 'desc')
+            ->searchPlaceholder('Buscar por código, cliente o teléfono')
             ->filters([
                 Filter::make('periodo')
                     ->schema([
-                        ToggleButtons::make('periodo')
-                            ->hiddenLabel()
+                        // En la computadora el periodo se elige en la barra de la tabla
+                        Select::make('periodo')
+                            ->label('Periodo')
                             ->options(self::opcionesDePeriodo())
                             ->default(self::PERIODO_PREDETERMINADO->value)
-                            ->inline()
-                            ->columnSpanFull(),
+                            ->selectablePlaceholder(false)
+                            ->extraFieldWrapperAttributes(['class' => 'paq-filtro-chico']),
                         DatePicker::make('desde')
-                            ->label('Desde')
-                            ->native(false)
-                            ->displayFormat('d/m/Y')
+                            ->label('Creado desde')
                             ->visible(fn (Get $get): bool => $get('periodo') === Periodo::Personalizado->value),
                         DatePicker::make('hasta')
-                            ->label('Hasta')
-                            ->native(false)
-                            ->displayFormat('d/m/Y')
+                            ->label('Creado hasta')
                             ->visible(fn (Get $get): bool => $get('periodo') === Periodo::Personalizado->value),
                     ])
-                    ->columns(['md' => 2])
-                    ->columnSpan(['md' => 2])
                     ->query(fn ($query, array $data) => self::aplicarPeriodo($query, $data))
-                    ->indicateUsing(fn (array $data): ?string => self::indicadorDePeriodo($data)),
+                    ->resetState(['periodo' => self::PERIODO_PREDETERMINADO->value])
+                    // En Vencidos el periodo se abre solo: no es un filtro que haya puesto alguien
+                    ->indicateUsing(fn (array $data, HasTable $livewire): ?string => $livewire instanceof ListPaquetes && $livewire->abrioElPeriodo()
+                        ? null
+                        : self::indicadorDePeriodo($data)),
+                SelectFilter::make('vendedor_id')
+                    ->label('Vendedor')
+                    ->placeholder('Todos los vendedores')
+                    ->options(fn (): array => self::vendedores())
+                    ->modifyFormFieldUsing(fn (Select $field): Select => $field->extraFieldWrapperAttributes(['class' => 'paq-filtro-chico']))
+                    ->visible(fn (): bool => ! self::usuario()->veSoloLoSuyo()),
                 Filter::make('vence')
                     ->schema([
                         DatePicker::make('desde')
@@ -98,8 +109,6 @@ class PaquetesTable
                             ->native(false)
                             ->displayFormat('d/m/Y'),
                     ])
-                    ->columns(2)
-                    ->columnSpan(['md' => 2])
                     ->query(fn ($query, array $data) => self::aplicarVencimiento($query, $data))
                     ->indicateUsing(function (array $data): ?string {
                         [$desde, $hasta] = Periodo::Personalizado->rango($data['desde'] ?? null, $data['hasta'] ?? null);
@@ -108,30 +117,23 @@ class PaquetesTable
                             ? null
                             : 'Vence: '.lcfirst(Periodo::describir($desde, $hasta));
                     }),
-                SelectFilter::make('vendedor_id')
-                    ->label('Vendedor')
-                    ->placeholder('Todos los vendedores')
-                    ->relationship('vendedor', 'name')
-                    ->searchable()
-                    ->preload()
-                    ->visible(fn (): bool => ! self::usuario()->veSoloLoSuyo()),
                 TrashedFilter::make()
                     ->label('Archivados')
                     ->placeholder('Sin archivados')
                     ->trueLabel('Con archivados')
                     ->falseLabel('Solo archivados'),
             ])
-            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
-            ->filtersFormColumns(['md' => 4])
+            ->filtersLayout(FiltersLayout::Dropdown)
+            ->filtersTriggerAction(fn (Action $action): Action => $action
+                ->button()
+                ->labeledFrom('xl')
+                ->label('Más filtros')
+                ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
+                ->color('gray')
+                // Filament muestra el contador aunque sea cero
+                ->extraAttributes(fn (): array => $table->isFiltered() ? [] : ['class' => 'paq-sin-filtros']))
             ->deferFilters(false)
-            ->recordActions([
-                RecordatorioAction::make()
-                    ->iconButton(),
-                DiasGraciaAction::make()
-                    ->iconButton(),
-                CambiarEstadoAction::make()
-                    ->iconButton(),
-            ])
+            ->recordActions(self::acciones())
             ->toolbarActions([
                 BulkActionGroup::make([
                     CambiarEstadoAction::bulk(),
@@ -139,7 +141,8 @@ class PaquetesTable
                         ->label('Archivar'),
                     RestoreBulkAction::make()
                         ->label('Restaurar'),
-                ]),
+                ])
+                    ->label('Acciones'),
             ])
             ->emptyStateHeading('No hay paquetes')
             ->emptyStateDescription('Prueba con otro periodo o crea un paquete nuevo.')
@@ -147,96 +150,132 @@ class PaquetesTable
     }
 
     /**
-     * Fila tipo tarjeta (se reutiliza en la ficha del cliente).
+     * Las columnas de la lista; en la ficha de un cliente sobran el cliente y
+     * su vendedor.
      *
-     * @return array<Column|Component>
+     * @return array<Column>
      */
-    public static function columnas(): array
+    public static function columnas(bool $deUnCliente = false): array
     {
         return [
-            Split::make([
-                TextColumn::make('inicial')
-                    ->label('')
-                    ->state(fn (Paquete $record): string => self::inicial($record))
-                    ->badge()
-                    ->color('gray')
-                    ->grow(false),
-                Stack::make([
-                    TextColumn::make('codigo')
-                        ->label('Código')
-                        ->weight(FontWeight::Bold)
-                        ->fontFamily(FontFamily::Mono)
-                        // Busca por código (PKG-015093 o 15093), nombre o teléfono del cliente
-                        ->searchable(query: fn ($query, string $search) => $query->buscar($search))
-                        ->sortable(),
-                    TextColumn::make('cliente.nombre')
-                        ->label('Cliente'),
-                    TextColumn::make('vendedor.name')
-                        ->label('Vendedor')
-                        ->icon(Heroicon::OutlinedBuildingStorefront)
-                        ->size(TextSize::ExtraSmall)
-                        ->color('gray')
-                        ->placeholder('Sin vendedor'),
-                    Split::make([
-                        TextColumn::make('precio')
-                            ->label('Precio')
-                            ->formatStateUsing(fn ($state): string => Formato::lempiras($state))
-                            ->weight(FontWeight::SemiBold)
-                            ->grow(false)
-                            ->sortable(),
-                        TextColumn::make('cantidad_prendas')
-                            ->label('Prendas')
-                            ->formatStateUsing(fn ($state): string => '· '.Formato::cantidad((int) $state, 'prenda', 'prendas'))
-                            ->size(TextSize::ExtraSmall)
-                            ->color('gray')
-                            ->grow(false),
-                        TextColumn::make('created_at')
-                            ->label('Creado')
-                            ->formatStateUsing(fn (Paquete $record): string => '· '.$record->created_at?->diffForHumans())
-                            ->dateTimeTooltip('d/m/Y H:i')
-                            ->size(TextSize::ExtraSmall)
-                            ->color('gray')
-                            ->sortable(),
-                    ]),
-                    TextColumn::make('vence_at')
-                        ->label('Vence')
-                        ->formatStateUsing(fn (Paquete $record): string => ($record->estaVencido() ? 'Venció ' : 'Vence ').Formato::fechaCorta($record->vence_at))
-                        ->icon(Heroicon::OutlinedCalendar)
-                        ->size(TextSize::ExtraSmall)
-                        ->color(fn (Paquete $record): string => $record->estaVencido() ? 'danger' : 'gray')
-                        ->sortable(),
-                    TextColumn::make('aviso_vencido')
-                        ->label('')
-                        ->state(fn (Paquete $record): ?string => $record->estaVencido()
-                            ? 'VENCIDO hace '.Formato::cantidad($record->diasVencido(), 'día', 'días')
-                            : null)
-                        ->badge()
-                        ->color('danger')
-                        ->icon(Heroicon::OutlinedExclamationTriangle),
-                ])->space(1),
-                Stack::make([
-                    TextColumn::make('estado')
-                        ->label('Estado')
-                        ->badge(),
-                    TextColumn::make('marca_vencido')
-                        ->label('')
-                        ->state(fn (Paquete $record): ?string => $record->estaVencido() ? 'Vencido' : null)
-                        ->badge()
-                        ->color('danger'),
-                ])
-                    ->alignEnd()
-                    ->space(1)
-                    ->grow(false),
-            ])->from('sm'),
+            ViewColumn::make('tarjeta')
+                ->label('')
+                ->view('filament.paquetes.tarjeta')
+                ->viewData(['deUnCliente' => $deUnCliente])
+                ->hiddenFrom('xl'),
+            TextColumn::make('codigo')
+                ->label('Paquete')
+                ->weight(FontWeight::SemiBold)
+                ->description(fn (Paquete $record): string => ucfirst((string) $record->created_at?->diffForHumans()))
+                // Busca por código (PKG-015093 o 15093), nombre o teléfono del cliente
+                ->searchable(query: fn ($query, string $search) => $query->buscar($search))
+                ->sortable(['created_at'])
+                ->visibleFrom('xl'),
+            TextColumn::make('cliente.nombre')
+                ->label('Cliente')
+                ->weight(FontWeight::Medium)
+                ->description(fn (Paquete $record): string => ClienteTelefono::formatear($record->cliente?->telefonoPrincipal?->numero) ?: 'Sin teléfono')
+                ->limit(28)
+                ->hidden($deUnCliente)
+                ->visibleFrom('xl'),
+            TextColumn::make('vendedor.name')
+                ->label('Vendedor')
+                ->placeholder('Sin asignar')
+                ->extraCellAttributes(['class' => 'paq-col-vendedor'])
+                ->extraHeaderAttributes(['class' => 'paq-col-vendedor'])
+                ->hidden(fn (): bool => $deUnCliente || self::usuario()->veSoloLoSuyo())
+                ->visibleFrom('xl'),
+            TextColumn::make('precio')
+                ->label('Total')
+                ->formatStateUsing(fn ($state): string => Formato::lempiras($state))
+                ->weight(FontWeight::SemiBold)
+                ->description(fn (Paquete $record): string => Formato::cantidad($record->cantidad_prendas, 'prenda', 'prendas'))
+                ->alignEnd()
+                ->sortable()
+                ->visibleFrom('xl'),
+            TextColumn::make('estado')
+                ->label('Estado')
+                ->badge()
+                ->formatStateUsing(fn (Paquete $record): string => $record->estaVencido() ? 'Vencido' : $record->estado->getLabel())
+                ->color(fn (Paquete $record): string => $record->estaVencido() ? 'danger' : $record->estado->getColor())
+                ->icon(fn (Paquete $record): Heroicon => $record->estaVencido() ? Heroicon::OutlinedExclamationTriangle : $record->estado->getIcon())
+                ->visibleFrom('xl'),
+            TextColumn::make('vence_at')
+                ->label('Plazo')
+                ->formatStateUsing(fn (Paquete $record): string => (new FichaPaquete($record))->plazoEnLaLista()['texto'])
+                ->color(fn (Paquete $record): ?string => (new FichaPaquete($record))->plazoEnLaLista()['color'])
+                ->weight(FontWeight::Medium)
+                ->description(fn (Paquete $record): string => (new FichaPaquete($record))->plazoEnLaLista()['detalle'])
+                ->sortable()
+                ->visibleFrom('xl'),
         ];
     }
 
     /**
-     * Los vencidos llevan un borde rojo a la izquierda.
+     * Lo de todos los días a la vista (el paso que sigue y el recordatorio) y
+     * lo demás en los tres puntos.
+     *
+     * @return array<Action|ActionGroup>
+     */
+    public static function acciones(): array
+    {
+        return [
+            CambiarEstadoAction::avanzar()
+                ->label(fn (Paquete $record): string => $record->estado->siguiente()?->verbo() ?? '')
+                ->icon(null)
+                ->color('gray')
+                ->button(),
+            RecordatorioAction::make()
+                ->iconButton(),
+            ActionGroup::make([
+                CambiarEstadoAction::make()
+                    ->tooltip(null),
+                DiasGraciaAction::make()
+                    ->label('Dar más días de gracia')
+                    ->tooltip(null),
+                EditAction::make()
+                    ->color('gray')
+                    ->url(fn (Paquete $record): string => PaqueteResource::getUrl('edit', ['record' => $record])),
+            ])
+                ->label('Más opciones')
+                ->color('gray'),
+        ];
+    }
+
+    /**
+     * Lo que se muestra de cada paquete, cargado de una vez. El cliente sale
+     * aunque esté archivado.
+     *
+     * @param Builder<Paquete> $query
+     *
+     * @return Builder<Paquete>
+     */
+    public static function conRelaciones(Builder $query): Builder
+    {
+        return $query->with([
+            'cliente' => fn ($clientes) => $clientes->withTrashed()->with('telefonoPrincipal'),
+            'vendedor',
+        ]);
+    }
+
+    /**
+     * Los vencidos llevan un fondo rojo suave.
      */
     public static function clasesDeFila(Paquete $record): ?string
     {
-        return $record->estaVencido() ? 'border-s-4 border-s-danger-500' : null;
+        return $record->estaVencido() ? 'paq-fila-vencida' : null;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function vendedores(): array
+    {
+        return User::query()
+            ->whereHas('roles', fn ($roles) => $roles->where('name', User::ROL_VENDEDOR))
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
     }
 
     /**
@@ -247,7 +286,7 @@ class PaquetesTable
         $opciones = [];
 
         foreach (self::PERIODOS as $periodo) {
-            $opciones[$periodo->value] = $periodo->getLabel();
+            $opciones[$periodo->value] = $periodo === Periodo::Todo ? 'Todas las fechas' : $periodo->getLabel();
         }
 
         return $opciones;
@@ -302,14 +341,7 @@ class PaquetesTable
             return Periodo::describir($desde, $hasta);
         }
 
-        return $periodo->getLabel();
-    }
-
-    private static function inicial(Paquete $record): string
-    {
-        $nombre = trim($record->cliente->nombre);
-
-        return $nombre !== '' ? mb_strtoupper(mb_substr($nombre, 0, 1)) : '?';
+        return self::opcionesDePeriodo()[$periodo->value] ?? $periodo->getLabel();
     }
 
     private static function usuario(): User

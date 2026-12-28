@@ -117,6 +117,43 @@ final readonly class FichaPaquete
         };
     }
 
+    /**
+     * Lo mismo en corto, para la lista: cuánto falta o cuándo pagó, y la fecha.
+     *
+     * @return array{texto: string, detalle: string, color: 'success'|'danger'|'warning'|'gray'|null}
+     */
+    public function plazoEnLaLista(): array
+    {
+        $paquete = $this->paquete;
+
+        if ($paquete->estado === EstadoPaquete::Abandonado) {
+            return ['texto' => 'Nadie lo reclamó', 'detalle' => Formato::fecha($paquete->abandonado_at), 'color' => 'gray'];
+        }
+
+        if ($paquete->pagado_at !== null) {
+            $dias = (int) CarbonImmutable::parse($paquete->pagado_at)->startOfDay()->diffInDays(CarbonImmutable::today());
+
+            return [
+                'texto' => match ($dias) {
+                    0       => 'Pagó hoy',
+                    1       => 'Pagó ayer',
+                    default => 'Pagó hace '.self::dias($dias),
+                },
+                'detalle' => Formato::fecha($paquete->pagado_at),
+                'color'   => 'gray',
+            ];
+        }
+
+        $pago = $this->comoVaElPago();
+
+        return [
+            'texto'   => $pago['texto'],
+            'detalle' => ($paquete->estaVencido() ? 'Venció el ' : '').Formato::fecha($paquete->vence_at),
+            // Si falta bastante no se colorea: solo resalta lo que apura
+            'color' => $pago['color'] === 'gray' ? null : $pago['color'],
+        ];
+    }
+
     public function etiquetaDelVencimiento(): string
     {
         return match (true) {

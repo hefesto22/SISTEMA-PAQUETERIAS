@@ -123,3 +123,209 @@
         }
     }
 }
+
+/*
+| Lista de paquetes. En la computadora: pestañas a la izquierda y buscador
+| ancho con sus filtros al lado. Bajo 80rem cada fila pasa a ser una tarjeta
+| (también en la ficha del cliente, que usa la misma tabla).
+*/
+.paq-lista {
+    & .fi-header-subheading {
+        @apply mt-1 text-sm;
+    }
+
+    & .fi-tabs:not(.fi-contained) {
+        @apply mx-0 bg-transparent p-0 shadow-none ring-0 dark:bg-transparent;
+    }
+
+    & .fi-tabs-item {
+        @apply min-h-10 px-3.5;
+
+        &.fi-active {
+            @apply bg-gray-200/60 dark:bg-white/10;
+        }
+    }
+
+    /* "Acciones" solo ocupa lugar cuando hay paquetes marcados */
+    & .fi-ta-header-toolbar {
+        @apply gap-x-0;
+
+        & > .fi-ta-actions > .fi-dropdown {
+            @apply me-2.5;
+        }
+    }
+
+    & .fi-ta-header-toolbar > :nth-child(2) {
+        @apply ms-0 min-w-0 flex-1 gap-x-2.5;
+    }
+
+    & .fi-ta-search-field {
+        @apply min-w-0 flex-1;
+    }
+
+    @media (width < 40rem) {
+        & .fi-header {
+            @apply flex-row items-center justify-between gap-3;
+        }
+
+        & .fi-header-actions-ctn .fi-btn {
+            @apply min-h-11;
+        }
+
+        & .fi-tabs {
+            @apply -mx-4 max-w-none px-4;
+            scrollbar-width: none;
+        }
+
+        & .fi-tabs-item {
+            @apply min-h-11;
+        }
+    }
+}
+
+.paq-tabla {
+    & .fi-ta-text-description {
+        @apply text-[0.8125rem];
+    }
+
+    & .fi-ta-cell-precio {
+        @apply tabular-nums;
+    }
+
+    & .fi-ta-actions {
+        @apply gap-1.5;
+    }
+
+    @media (width >= 80rem) {
+        & .paq-fila-vencida {
+            @apply bg-danger-50 dark:bg-danger-500/5;
+        }
+
+        /* Periodo y vendedor ya están en la barra, y lo elegido se ve debajo */
+        & .fi-ta-filters .fi-grid-col:has(.paq-filtro-chico),
+        & .fi-ta-filters-dropdown .fi-btn-badge-ctn {
+            @apply hidden;
+        }
+
+        & .fi-ta-header-cell,
+        & .fi-ta-cell .fi-ta-text,
+        & .fi-ta-cell:has(> .fi-ta-actions) {
+            @apply px-2.5;
+        }
+
+        & .fi-ta-cell .fi-ta-text {
+            @apply py-3;
+        }
+
+        & .fi-ta-cell:has(> .fi-ta-actions) {
+            @apply pe-3;
+        }
+
+        /* Sin casillas (ficha del cliente), la primera columna lleva el margen */
+        & .fi-ta-header-cell-tarjeta:first-child + .fi-ta-header-cell,
+        & .fi-ta-cell-tarjeta:first-child + .fi-ta-cell .fi-ta-text {
+            @apply ps-6;
+        }
+    }
+
+    /* En una portátil chica el vendedor cede su lugar a los botones */
+    @media (80rem <= width < 87.5rem) {
+        & .paq-col-vendedor {
+            @apply hidden;
+        }
+    }
+
+    @media (width < 80rem) {
+        & .fi-ta-ctn {
+            @apply rounded-none bg-transparent shadow-none ring-0 dark:bg-transparent;
+        }
+
+        & .fi-ta-header {
+            @apply border-0 px-0 pt-0;
+        }
+
+        & .fi-ta-header-toolbar {
+            @apply border-0 p-0 pb-3;
+
+            & > :nth-child(2) {
+                @apply ms-0 min-w-0 flex-1 gap-x-2.5;
+            }
+        }
+
+        & .fi-ta-search-field {
+            @apply flex-1;
+        }
+
+        /* Lo que necesita casillas solo está en la computadora */
+        & .fi-ta-header-toolbar > .fi-ta-actions,
+        & .fi-ta-selection-indicator,
+        & thead,
+        & .fi-ta-row > .fi-ta-selection-cell,
+        /* Ya despachado o abandonado: se abre tocando la tarjeta */
+        & .fi-ta-cell:has(> .fi-ta-actions):not(:has(> .fi-ta-actions > .fi-btn)) {
+            @apply hidden;
+        }
+
+        & .fi-ta-search-field .fi-input {
+            @apply h-11;
+        }
+
+        & .fi-ta-filters-dropdown .fi-dropdown-trigger > .fi-icon-btn {
+            @apply m-0 size-11 rounded-lg bg-white ring-1 ring-gray-950/10 dark:bg-white/5 dark:ring-white/20;
+        }
+
+        & .fi-ta-content-ctn,
+        & .fi-ta-table {
+            @apply block overflow-visible;
+        }
+
+        & .fi-ta-records {
+            @apply grid gap-2.5 md:grid-cols-2;
+        }
+
+        & .fi-ta-filter-indicators {
+            @apply mb-3 border-0 bg-transparent p-0 dark:bg-transparent;
+        }
+
+        & .paq-sin-filtros .fi-icon-btn-badge-ctn {
+            @apply hidden;
+        }
+
+        & .fi-ta-row {
+            @apply flex flex-col gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3.5 dark:border-white/10 dark:bg-gray-900;
+        }
+
+        & .paq-fila-vencida {
+            @apply border-danger-200 dark:border-danger-500/40;
+        }
+
+        & .fi-ta-cell:not(.fi-ta-selection-cell) {
+            @apply w-full p-0;
+        }
+
+        & .fi-ta-cell-tarjeta {
+            @apply block;
+        }
+
+        & .fi-ta-col {
+            @apply w-full p-0;
+        }
+
+        & .fi-ta-actions {
+            @apply w-full;
+
+            & > .fi-btn {
+                @apply min-h-11 flex-1;
+            }
+
+            & > .fi-icon-btn,
+            & > .fi-dropdown .fi-icon-btn {
+                @apply m-0 size-11;
+            }
+        }
+
+        & .fi-pagination {
+            @apply mt-3 border-0 px-0;
+        }
+    }
+}

@@ -92,6 +92,19 @@ enum EstadoPaquete: string implements HasColor, HasDescription, HasIcon, HasLabe
     }
 
     /**
+     * Lo que se hace para llegar a este estado, para el botón de la lista.
+     */
+    public function verbo(): string
+    {
+        return match ($this) {
+            self::Pendiente  => 'Devolver a pendiente',
+            self::Pagado     => 'Registrar pago',
+            self::Despachado => 'Despachar',
+            self::Abandonado => 'Abandonar',
+        };
+    }
+
+    /**
      * Los demás estados, en el orden en que se muestran.
      *
      * @return list<self>

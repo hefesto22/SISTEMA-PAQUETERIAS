@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Clientes\RelationManagers;
 
-use App\Filament\Resources\Paquetes\Actions\CambiarEstadoAction;
-use App\Filament\Resources\Paquetes\Actions\DiasGraciaAction;
 use App\Filament\Resources\Paquetes\PaqueteResource;
 use App\Filament\Resources\Paquetes\Schemas\PaqueteForm;
 use App\Filament\Resources\Paquetes\Tables\PaquetesTable;
@@ -48,8 +46,9 @@ class PaquetesRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('codigo')
-            ->modifyQueryUsing(fn ($query) => $query->with(['cliente', 'vendedor']))
-            ->columns(PaquetesTable::columnas())
+            ->modifyQueryUsing(fn ($query) => PaquetesTable::conRelaciones($query))
+            ->columns(PaquetesTable::columnas(deUnCliente: true))
+            ->extraAttributes(['class' => 'paq-tabla'])
             ->recordClasses(fn (Paquete $record): ?string => PaquetesTable::clasesDeFila($record))
             ->recordUrl(fn (Paquete $record): string => PaqueteResource::getUrl('view', ['record' => $record]))
             ->defaultSort('created_at', 'desc')
@@ -68,12 +67,7 @@ class PaquetesRelationManager extends RelationManager
                         return $data;
                     }),
             ])
-            ->recordActions([
-                DiasGraciaAction::make()
-                    ->iconButton(),
-                CambiarEstadoAction::make()
-                    ->iconButton(),
-            ])
+            ->recordActions(PaquetesTable::acciones())
             ->emptyStateHeading('Este cliente todavía no tiene paquetes');
     }
 }
