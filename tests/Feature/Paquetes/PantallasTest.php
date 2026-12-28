@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\EstadoPaquete;
 use App\Filament\Pages\Escritorio;
 use App\Filament\Pages\Metricas;
 use App\Filament\Pages\NumerosDeWhatsApp;
@@ -78,6 +79,23 @@ test('los registros de actividad son solo de administración', function (): void
         $this->actingAs(crearAdministrador())->get($url)->assertOk();
         $this->actingAs(crearVendedora())->get($url)->assertForbidden();
     }
+});
+
+test('un registro de actividad muestra qué cambió', function (): void {
+    $this->actingAs(crearAdministrador());
+
+    $paquete = Paquete::factory()->for(Cliente::factory()->deVendedor(crearVendedora('Ana'))->create())->create(['precio' => 2000]);
+    $paquete->cambiarEstado(EstadoPaquete::Pagado);
+
+    $registros = Activity::query()->whereMorphedTo('subject', $paquete)->oldest('id')->get();
+
+    $this->get(ActivityLogResource::getUrl('view', ['record' => $registros->first()]))
+        ->assertOk()
+        ->assertSeeInOrder(['Después', 'Precio', 'L 2,000.00', 'Vendedor', 'Ana']);
+
+    $this->get(ActivityLogResource::getUrl('view', ['record' => $registros->last()]))
+        ->assertOk()
+        ->assertSeeInOrder(['Antes', 'Estado', 'Pendiente', 'Después', 'Estado', 'Pagado']);
 });
 
 /*

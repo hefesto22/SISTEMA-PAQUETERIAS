@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Filament\Resources\Clientes\Pages\ListClientes;
 use App\Filament\Resources\Paquetes\Pages\ListPaquetes;
 use App\Filament\Resources\Paquetes\PaqueteResource;
+use App\Filament\Widgets\PaquetesVencidosWidget;
 use App\Models\Cliente;
 use App\Models\Paquete;
 use App\Models\User;
@@ -117,4 +118,41 @@ test('la lista abre con el mismo periodo y vendedor que contó la tarjeta', func
         ->assertSee('1 paquete vencido')
         ->assertSee($reciente->codigo)
         ->assertDontSee([$viejo->codigo, $deOtra->codigo]);
+});
+
+test('la franja de vencidos de Inicio abre los mismos que cuenta', function (): void {
+    $this->travelTo('2026-12-28 10:00:00');
+
+    $ana = crearVendedora('Ana');
+    $cliente = Cliente::factory()->deVendedor($ana)->create();
+    // Creado en noviembre y vencido en diciembre: cuenta para este mes
+    $deEsteMes = Paquete::factory()->for($cliente)->vencido(24)->create();
+    $delMesPasado = Paquete::factory()->for($cliente)->vencido(40)->create();
+
+    $this->actingAs($ana);
+
+    Livewire::test(PaquetesVencidosWidget::class, ['pageFilters' => ['periodo' => 'mes']])->assertSeeInOrder(['1', 'Paquetes vencidos']);
+
+    $this->get(PaqueteResource::urlDePestana('vencidos', CarbonImmutable::today()->startOfMonth(), CarbonImmutable::today()->endOfMonth(), porVencimiento: true))
+        ->assertOk()
+        ->assertSee('1 paquete vencido')
+        ->assertSee($deEsteMes->codigo)
+        ->assertDontSee($delMesPasado->codigo);
+});
+
+test('los contadores de las pestañas siguen al filtro recién elegido', function (): void {
+    $cliente = Cliente::factory()->create();
+    Paquete::factory()->for($cliente)->vencido(120)->create();
+    Paquete::factory()->for($cliente)->create();
+
+    $this->actingAs(crearAdministrador());
+
+    Livewire::test(ListPaquetes::class)
+        ->assertSee('1 paquete')
+        ->set('tableFilters.periodo.periodo', 'todo')
+        ->assertSee('2 paquetes')
+        ->assertSeeInOrder(['Todos', '2', 'Pendiente', '2', 'Vencidos', '1'])
+        ->set('tableFilters.periodo.periodo', 'semana')
+        ->assertSee('1 paquete')
+        ->assertDontSee('2 paquetes');
 });

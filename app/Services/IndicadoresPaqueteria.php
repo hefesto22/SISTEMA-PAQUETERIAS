@@ -167,17 +167,7 @@ final class IndicadoresPaqueteria
      */
     public function vencidosDelPeriodo(): Builder
     {
-        $query = $this->paquetes()->vencidos();
-
-        if ($this->desde !== null) {
-            $query->whereDate('vence_at', '>=', $this->desde->toDateString());
-        }
-
-        if ($this->hasta !== null) {
-            $query->whereDate('vence_at', '<=', $this->hasta->toDateString());
-        }
-
-        return $query;
+        return $this->paquetes()->vencidos()->vencenEntre($this->desde, $this->hasta);
     }
 
     // ─── Inicio ───────────────────────────────────────────────

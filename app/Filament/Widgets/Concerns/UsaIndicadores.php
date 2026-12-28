@@ -26,12 +26,14 @@ trait UsaIndicadores
 
     /**
      * La lista de paquetes con el mismo periodo y vendedor que cuenta el widget.
+     *
+     * @param bool $porVencimiento El widget cuenta por fecha de vencimiento y no de creación
      */
-    protected function urlDePaquetes(string $pestana): string
+    protected function urlDePaquetes(string $pestana, bool $porVencimiento = false): string
     {
         $indicadores = $this->indicadores();
 
-        return PaqueteResource::urlDePestana($pestana, $indicadores->desde, $indicadores->hasta, $indicadores->vendedorId);
+        return PaqueteResource::urlDePestana($pestana, $indicadores->desde, $indicadores->hasta, $indicadores->vendedorId, $porVencimiento);
     }
 
     /**

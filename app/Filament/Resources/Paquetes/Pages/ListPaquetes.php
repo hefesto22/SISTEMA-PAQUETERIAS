@@ -19,8 +19,8 @@ class ListPaquetes extends ListRecords
 {
     protected static string $resource = PaqueteResource::class;
 
-    /** @var array<string, int>|null */
-    private ?array $conteos = null;
+    /** @var array<string, array<string, int>> Por filtros aplicados */
+    private array $conteos = [];
 
     protected function getHeaderActions(): array
     {
@@ -42,27 +42,26 @@ class ListPaquetes extends ListRecords
 
     /**
      * Pestañas como en el sistema de referencia: Todos, por estado y Vencidos.
-     * Los contadores respetan el periodo y el vendedor elegidos en los filtros.
+     * Los contadores respetan los filtros; se calculan al dibujar porque
+     * Filament arma las pestañas antes de aplicar el filtro recién elegido.
      *
      * @return array<string, Tab>
      */
     public function getTabs(): array
     {
-        $conteos = $this->conteos();
-
         $tabs = [
             'todos' => Tab::make('Todos')
-                ->badge(Formato::entero($conteos['todos'])),
+                ->badge(fn (): string => Formato::entero($this->conteos()['todos'])),
         ];
 
         foreach (EstadoPaquete::cases() as $estado) {
             $tabs[$estado->value] = Tab::make($estado->getLabel())
-                ->badge(Formato::entero($conteos[$estado->value]))
+                ->badge(fn (): string => Formato::entero($this->conteos()[$estado->value]))
                 ->modifyQueryUsing(fn ($query) => $query->where('estado', $estado));
         }
 
         $tabs['vencidos'] = Tab::make('Vencidos')
-            ->badge(Formato::entero($conteos['vencidos']))
+            ->badge(fn (): string => Formato::entero($this->conteos()['vencidos']))
             ->badgeColor('danger')
             ->modifyQueryUsing(fn ($query) => $query->vencidos()->reorder('vence_at'));
 
@@ -76,8 +75,10 @@ class ListPaquetes extends ListRecords
      */
     private function conteos(): array
     {
-        if ($this->conteos !== null) {
-            return $this->conteos;
+        $clave = (string) json_encode($this->tableFilters);
+
+        if (isset($this->conteos[$clave])) {
+            return $this->conteos[$clave];
         }
 
         $porEstado = $this->consultaFiltrada()
@@ -94,11 +95,11 @@ class ListPaquetes extends ListRecords
 
         $conteos['vencidos'] = $this->consultaFiltrada()->vencidos()->count();
 
-        return $this->conteos = $conteos;
+        return $this->conteos[$clave] = $conteos;
     }
 
     /**
-     * Visibilidad + periodo + vendedor (lo que el usuario ve en la tabla, sin la pestaña).
+     * Visibilidad + periodo + vencimiento + vendedor (lo que el usuario ve en la tabla, sin la pestaña).
      *
      * @return Builder<Paquete>
      */
@@ -106,6 +107,7 @@ class ListPaquetes extends ListRecords
     {
         $filtros = $this->tableFilters ?? [];
         $query = PaquetesTable::aplicarPeriodo(PaqueteResource::getEloquentQuery(), (array) ($filtros['periodo'] ?? []));
+        $query = PaquetesTable::aplicarVencimiento($query, (array) ($filtros['vence'] ?? []));
 
         $vendedor = $filtros['vendedor_id']['value'] ?? null;
 

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources;
 
+use App\Enums\EstadoPaquete;
 use App\Filament\Resources\ActivityLogResource\Pages\ListActivityLogs;
 use App\Filament\Resources\ActivityLogResource\Pages\ViewActivityLog;
+use App\Models\User;
+use App\Support\Formato;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Infolists\Components\KeyValueEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
@@ -35,6 +39,25 @@ class ActivityLogResource extends Resource
     protected static ?string $navigationLabel = 'Registros de actividad';
 
     protected static ?int $navigationSort = 99;
+
+    /** Nombre en pantalla de los campos que registra cada modelo. */
+    private const CAMPOS = [
+        'precio'           => 'Precio',
+        'cantidad_prendas' => 'Prendas',
+        'dias_gracia'      => 'Días de gracia',
+        'estado'           => 'Estado',
+        'vendedor_id'      => 'Vendedor',
+        'nombre'           => 'Nombre',
+        'name'             => 'Nombre',
+        'email'            => 'Correo',
+        'phone'            => 'Teléfono',
+        'telefono'         => 'Teléfono',
+        'is_active'        => 'Usuario activo',
+        'activa'           => 'Activa',
+        'cuerpo'           => 'Texto',
+        'conectado_at'     => 'Conectado',
+        'desconectado_at'  => 'Desconectado',
+    ];
 
     public static function getNavigationGroup(): ?string
     {
@@ -153,19 +176,42 @@ class ActivityLogResource extends Resource
                     ->collapsible()
                     ->schema([
                         Grid::make(2)->schema([
-                            TextEntry::make('properties.old')
-                                ->label('Valores anteriores')
-                                ->formatStateUsing(fn ($state) => is_array($state) ? json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) : '—')
-                                ->markdown()
-                                ->placeholder('Sin datos anteriores'),
-                            TextEntry::make('properties.attributes')
-                                ->label('Valores nuevos')
-                                ->formatStateUsing(fn ($state) => is_array($state) ? json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) : '—')
-                                ->markdown()
-                                ->placeholder('Sin datos nuevos'),
+                            self::valores('old', 'Antes'),
+                            self::valores('attributes', 'Después'),
                         ]),
                     ]),
             ]);
+    }
+
+    private static function valores(string $clave, string $etiqueta): KeyValueEntry
+    {
+        return KeyValueEntry::make($clave)
+            ->label($etiqueta)
+            ->keyLabel('Campo')
+            ->valueLabel('Valor')
+            ->state(function (Activity $record) use ($clave): array {
+                $valores = [];
+
+                foreach ((array) $record->getExtraProperty($clave, []) as $campo => $valor) {
+                    $valores[self::CAMPOS[$campo] ?? (string) $campo] = self::legible((string) $campo, $valor);
+                }
+
+                return $valores;
+            })
+            ->placeholder('Sin datos');
+    }
+
+    private static function legible(string $campo, mixed $valor): string
+    {
+        return match (true) {
+            $valor === null, $valor === '' => '—',
+            is_bool($valor)                => $valor ? 'Sí' : 'No',
+            ! is_scalar($valor)            => (string) json_encode($valor, JSON_UNESCAPED_UNICODE),
+            $campo === 'estado'            => EstadoPaquete::tryFrom((string) $valor)?->getLabel() ?? (string) $valor,
+            $campo === 'precio'            => Formato::lempiras((float) $valor),
+            $campo === 'vendedor_id'       => User::query()->whereKey($valor)->value('name') ?? "Usuario {$valor}",
+            default                        => (string) $valor,
+        };
     }
 
     public static function getPages(): array

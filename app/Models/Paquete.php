@@ -306,6 +306,18 @@ class Paquete extends Model
     }
 
     /**
+     * @param Builder<Paquete> $query
+     *
+     * @return Builder<Paquete>
+     */
+    public function scopeVencenEntre(Builder $query, ?CarbonInterface $desde, ?CarbonInterface $hasta): Builder
+    {
+        return $query
+            ->when($desde !== null, fn ($consulta) => $consulta->whereDate('vence_at', '>=', $desde))
+            ->when($hasta !== null, fn ($consulta) => $consulta->whereDate('vence_at', '<=', $hasta));
+    }
+
+    /**
      * Pagados o despachados (tienen fecha de cobro).
      *
      * @param Builder<Paquete> $query

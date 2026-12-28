@@ -59,22 +59,30 @@ class PaqueteResource extends Resource
      * La lista en una pestaña, con las mismas fechas y vendedor con que se
      * contó donde está el enlace. Sin fechas abre todo el historial: la lista
      * sola abre en los últimos 2 meses y escondería los vencidos más viejos.
+     *
+     * @param bool $porVencimiento Las fechas son de vencimiento y no de creación
      */
-    public static function urlDePestana(string $pestana, ?CarbonImmutable $desde = null, ?CarbonImmutable $hasta = null, ?int $vendedorId = null): string
-    {
-        $periodo = $desde === null && $hasta === null ? Periodo::Todo : Periodo::Personalizado;
+    public static function urlDePestana(
+        string $pestana,
+        ?CarbonImmutable $desde = null,
+        ?CarbonImmutable $hasta = null,
+        ?int $vendedorId = null,
+        bool $porVencimiento = false,
+    ): string {
+        $fechas = array_filter(['desde' => $desde?->toDateString(), 'hasta' => $hasta?->toDateString()]);
+        $filtros = ['periodo' => ['periodo' => Periodo::Todo->value]];
 
-        return self::getUrl('index', [
-            'tab'     => $pestana,
-            'filters' => [
-                'periodo' => array_filter([
-                    'periodo' => $periodo->value,
-                    'desde'   => $desde?->toDateString(),
-                    'hasta'   => $hasta?->toDateString(),
-                ]),
-                ...($vendedorId === null ? [] : ['vendedor_id' => ['value' => $vendedorId]]),
-            ],
-        ]);
+        if ($fechas !== []) {
+            $filtros = $porVencimiento
+                ? [...$filtros, 'vence' => $fechas]
+                : ['periodo' => ['periodo' => Periodo::Personalizado->value, ...$fechas]];
+        }
+
+        if ($vendedorId !== null) {
+            $filtros['vendedor_id'] = ['value' => $vendedorId];
+        }
+
+        return self::getUrl('index', ['tab' => $pestana, 'filters' => $filtros]);
     }
 
     /**

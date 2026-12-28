@@ -31,7 +31,7 @@ class PaquetesVencidosWidget extends Widget
         return [
             'cantidad' => Formato::entero($vencidos['cantidad']),
             'monto'    => Formato::lempiras($vencidos['monto']),
-            'url'      => $this->urlDePaquetes('vencidos'),
+            'url'      => $this->urlDePaquetes('vencidos', porVencimiento: true),
         ];
     }
 }

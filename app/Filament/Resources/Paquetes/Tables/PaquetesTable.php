@@ -71,7 +71,7 @@ class PaquetesTable
                             ->options(self::opcionesDePeriodo())
                             ->default(self::PERIODO_PREDETERMINADO->value)
                             ->inline()
-                            ->grouped(),
+                            ->columnSpanFull(),
                         DatePicker::make('desde')
                             ->label('Desde')
                             ->native(false)
@@ -83,10 +83,31 @@ class PaquetesTable
                             ->displayFormat('d/m/Y')
                             ->visible(fn (Get $get): bool => $get('periodo') === Periodo::Personalizado->value),
                     ])
-                    ->columns(['md' => 3])
+                    ->columns(['md' => 2])
                     ->columnSpan(['md' => 2])
                     ->query(fn ($query, array $data) => self::aplicarPeriodo($query, $data))
                     ->indicateUsing(fn (array $data): ?string => self::indicadorDePeriodo($data)),
+                Filter::make('vence')
+                    ->schema([
+                        DatePicker::make('desde')
+                            ->label('Vence desde')
+                            ->native(false)
+                            ->displayFormat('d/m/Y'),
+                        DatePicker::make('hasta')
+                            ->label('Vence hasta')
+                            ->native(false)
+                            ->displayFormat('d/m/Y'),
+                    ])
+                    ->columns(2)
+                    ->columnSpan(['md' => 2])
+                    ->query(fn ($query, array $data) => self::aplicarVencimiento($query, $data))
+                    ->indicateUsing(function (array $data): ?string {
+                        [$desde, $hasta] = Periodo::Personalizado->rango($data['desde'] ?? null, $data['hasta'] ?? null);
+
+                        return $desde === null && $hasta === null
+                            ? null
+                            : 'Vence: '.lcfirst(Periodo::describir($desde, $hasta));
+                    }),
                 SelectFilter::make('vendedor_id')
                     ->label('Vendedor')
                     ->placeholder('Todos los vendedores')
@@ -247,6 +268,21 @@ class PaquetesTable
         [$desde, $hasta] = $periodo->rango($data['desde'] ?? null, $data['hasta'] ?? null);
 
         return $query->creadosEntre($desde, $hasta);
+    }
+
+    /**
+     * Aplica el filtro de fecha de vencimiento; también lo usan los contadores.
+     *
+     * @param Builder<Paquete> $query
+     * @param array<string, mixed> $data
+     *
+     * @return Builder<Paquete>
+     */
+    public static function aplicarVencimiento(Builder $query, array $data): Builder
+    {
+        [$desde, $hasta] = Periodo::Personalizado->rango($data['desde'] ?? null, $data['hasta'] ?? null);
+
+        return $query->vencenEntre($desde, $hasta);
     }
 
     /**
