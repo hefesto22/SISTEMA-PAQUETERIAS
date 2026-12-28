@@ -16,6 +16,11 @@ use App\Services\AvisosWhatsApp;
 use App\WhatsApp\CanalWhatsApp;
 use App\WhatsApp\Meta\TextoMeta;
 use Database\Seeders\WhatsappSeeder;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\ConnectTimeoutException;
+use GuzzleHttp\Exception\NetworkException;
+use GuzzleHttp\Exception\NetworkTimeoutException;
+use GuzzleHttp\Psr7\Request as Psr7Request;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -178,11 +183,23 @@ test('un error pasajero se deja para reintentar', function (int $codigo, int $ht
     expect(envioPorMeta()->error)->toBe('No se pudo conectar con WhatsApp después de varios intentos.');
 })->with([[130429, 429], [999, 503]]);
 
-test('si WhatsApp no responde a tiempo no se arriesga a repetir el mensaje', function (): void {
+test('solo reintenta si el mensaje no alcanzó a salir', function (NetworkException $falla, string $esperado): void {
     aprobarPlantillas();
-    Http::fake(fn () => throw new ConnectionException('cURL error 28: Operation timed out'));
+    Http::fake(fn () => throw new ConnectionException($falla->getMessage(), 0, $falla));
 
-    expect(envioPorMeta()->error)->toContain('Confirma con el cliente antes de reintentar');
+    expect(envioPorMeta()->error)->toContain($esperado);
+})->with(function (): array {
+    $peticion = new Psr7Request('POST', '/');
+    $reintenta = 'después de varios intentos';
+    $pregunta = 'Confirma con el cliente antes de reintentar';
+
+    return [
+        'no se conectó'            => [new ConnectException('Could not resolve host', $peticion), $reintenta],
+        'no se conectó a tiempo'   => [new ConnectTimeoutException('Connection timed out', $peticion), $reintenta],
+        'ninguna dirección abrió'  => [new NetworkTimeoutException('Failed to connect to api.kapso.ai: Timeout was reached', $peticion), $reintenta],
+        'se conectó y no contestó' => [new NetworkTimeoutException('Operation timed out', $peticion), $pregunta],
+        'se cortó a medias'        => [new NetworkException('Empty reply from server', $peticion), $pregunta],
+    ];
 });
 
 test('al reintentar se manda y se guarda el texto vigente', function (): void {

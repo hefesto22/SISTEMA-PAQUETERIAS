@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\WhatsApp\Meta;
 
 use App\WhatsApp\MensajeRechazadoException;
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -70,13 +71,14 @@ final readonly class ClienteMeta
                     fn (PendingRequest $peticion) => $peticion->withToken($this->token),
                 )
                 ->acceptJson()
-                ->connectTimeout(5)
-                ->timeout(15)
+                ->connectTimeout(10)
+                ->timeout(20)
                 ->{$metodo}($ruta, $datos);
         } catch (ConnectionException $e) {
-            // Sin respuesta a tiempo no se sabe si salió: reintentar solo
-            // podría mandarle dos veces lo mismo al cliente
-            if ($metodo === 'post' && str_contains($e->getMessage(), 'cURL error 28')) {
+            // Si ni siquiera se conectó, el mensaje no salió y se puede
+            // reintentar. Si se conectó y no contestó, no se sabe: reintentar
+            // solo podría mandarle dos veces lo mismo al cliente
+            if ($metodo === 'post' && ! self::noSeConecto($e)) {
                 throw new MensajeRechazadoException('WhatsApp no respondió a tiempo. Confirma con el cliente antes de reintentar.', previous: $e);
             }
 
@@ -91,6 +93,14 @@ final readonly class ClienteMeta
         $cuerpo = $respuesta->json();
 
         return is_array($cuerpo) ? $cuerpo : [];
+    }
+
+    private static function noSeConecto(ConnectionException $e): bool
+    {
+        // Con varias direcciones, cURL avisa "Failed to connect... Timeout was
+        // reached" y Guzzle no lo reconoce como una falla al conectarse
+        return $e->getPrevious() instanceof ConnectException
+            || str_contains($e->getMessage(), 'Failed to connect');
     }
 
     private function fallar(Response $respuesta): never

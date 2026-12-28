@@ -33,7 +33,7 @@ final class EnviarMensajeWhatsApp implements ShouldQueue
      */
     public function backoff(): array
     {
-        return [30, 120];
+        return [10, 60];
     }
 
     public function handle(CanalWhatsApp $canal): void
