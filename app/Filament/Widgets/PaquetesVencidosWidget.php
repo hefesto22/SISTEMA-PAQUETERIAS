@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
-use App\Filament\Resources\Paquetes\PaqueteResource;
 use App\Filament\Widgets\Concerns\UsaIndicadores;
 use App\Support\Formato;
 use Filament\Widgets\Widget;
@@ -32,7 +31,7 @@ class PaquetesVencidosWidget extends Widget
         return [
             'cantidad' => Formato::entero($vencidos['cantidad']),
             'monto'    => Formato::lempiras($vencidos['monto']),
-            'url'      => PaqueteResource::getUrl('index', ['tab' => 'vencidos']),
+            'url'      => $this->urlDePaquetes('vencidos'),
         ];
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Widgets;
 
 use App\Enums\Periodo;
-use App\Filament\Resources\Paquetes\PaqueteResource;
 use App\Filament\Widgets\Concerns\UsaIndicadores;
 use App\Support\Formato;
 use Filament\Support\Icons\Heroicon;
@@ -41,13 +40,13 @@ class ResumenPagosWidget extends StatsOverviewWidget
                 ->description(Formato::cantidad($deuda['cantidad'], 'paquete', 'paquetes').' · '.Formato::cantidad($deuda['clientes'], 'cliente', 'clientes'))
                 ->icon(Heroicon::OutlinedWallet)
                 ->color('warning')
-                ->url(PaqueteResource::getUrl('index', ['tab' => 'pendiente']))
+                ->url($this->urlDePaquetes('pendiente'))
                 ->extraAttributes(['class' => 'paq-tono paq-tono-warning']),
             Stat::make('Vencido', Formato::lempiras($deuda['vencido_monto']))
                 ->description(Formato::cantidad($deuda['vencido_cantidad'], 'paquete', 'paquetes'))
                 ->icon(Heroicon::OutlinedExclamationTriangle)
                 ->color('danger')
-                ->url(PaqueteResource::getUrl('index', ['tab' => 'vencidos']))
+                ->url($this->urlDePaquetes('vencidos'))
                 ->extraAttributes(['class' => 'paq-tono paq-tono-danger']),
         ];
     }

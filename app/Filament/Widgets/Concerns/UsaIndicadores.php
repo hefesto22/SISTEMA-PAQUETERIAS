@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Widgets\Concerns;
 
 use App\Enums\Periodo;
+use App\Filament\Resources\Paquetes\PaqueteResource;
 use App\Models\User;
 use App\Services\IndicadoresPaqueteria;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
@@ -21,6 +22,16 @@ trait UsaIndicadores
     protected function indicadores(): IndicadoresPaqueteria
     {
         return IndicadoresPaqueteria::desdeFiltros($this->usuarioActual(), $this->pageFilters, $this->periodoPredeterminado());
+    }
+
+    /**
+     * La lista de paquetes con el mismo periodo y vendedor que cuenta el widget.
+     */
+    protected function urlDePaquetes(string $pestana): string
+    {
+        $indicadores = $this->indicadores();
+
+        return PaqueteResource::urlDePestana($pestana, $indicadores->desde, $indicadores->hasta, $indicadores->vendedorId);
     }
 
     /**

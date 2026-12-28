@@ -34,7 +34,11 @@ class Metricas extends Dashboard
 
     public function getSubheading(): string
     {
-        return 'Indicadores de ventas, cobranza y deuda del negocio · '.$this->indicadores()->descripcionPeriodo();
+        $resumen = $this->usuarioActual()->veSoloLoSuyo()
+            ? 'Tus ventas, tus cobros y lo que te deben'
+            : 'Indicadores de ventas, cobranza y deuda del negocio';
+
+        return "{$resumen} · {$this->indicadores()->descripcionPeriodo()}";
     }
 
     public function getWidgets(): array

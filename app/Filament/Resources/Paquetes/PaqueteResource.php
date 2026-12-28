@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Paquetes;
 
+use App\Enums\Periodo;
 use App\Filament\Resources\Paquetes\Pages\CreatePaquete;
 use App\Filament\Resources\Paquetes\Pages\EditPaquete;
 use App\Filament\Resources\Paquetes\Pages\ListPaquetes;
@@ -14,6 +15,7 @@ use App\Filament\Resources\Paquetes\Tables\PaquetesTable;
 use App\Models\Paquete;
 use App\Models\User;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Navigation\NavigationItem;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -51,6 +53,28 @@ class PaqueteResource extends Resource
         return $usuario instanceof User
             ? Paquete::query()->visiblePara($usuario)->vencidos()->count()
             : 0;
+    }
+
+    /**
+     * La lista en una pestaña, con las mismas fechas y vendedor con que se
+     * contó donde está el enlace. Sin fechas abre todo el historial: la lista
+     * sola abre en los últimos 2 meses y escondería los vencidos más viejos.
+     */
+    public static function urlDePestana(string $pestana, ?CarbonImmutable $desde = null, ?CarbonImmutable $hasta = null, ?int $vendedorId = null): string
+    {
+        $periodo = $desde === null && $hasta === null ? Periodo::Todo : Periodo::Personalizado;
+
+        return self::getUrl('index', [
+            'tab'     => $pestana,
+            'filters' => [
+                'periodo' => array_filter([
+                    'periodo' => $periodo->value,
+                    'desde'   => $desde?->toDateString(),
+                    'hasta'   => $hasta?->toDateString(),
+                ]),
+                ...($vendedorId === null ? [] : ['vendedor_id' => ['value' => $vendedorId]]),
+            ],
+        ]);
     }
 
     /**

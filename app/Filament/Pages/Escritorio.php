@@ -35,7 +35,9 @@ class Escritorio extends Dashboard
     {
         $nombre = strtok($this->usuarioActual()->name, ' ') ?: $this->usuarioActual()->name;
 
-        return "Hola, {$nombre} · Resumen global de la operación ({$this->indicadores()->descripcionPeriodo()})";
+        $resumen = $this->usuarioActual()->veSoloLoSuyo() ? 'Resumen de tus ventas' : 'Resumen global de la operación';
+
+        return "Hola, {$nombre} · {$resumen} ({$this->indicadores()->descripcionPeriodo()})";
     }
 
     protected function getHeaderActions(): array
@@ -45,7 +47,7 @@ class Escritorio extends Dashboard
                 ->label('Ver vencidos')
                 ->icon(Heroicon::OutlinedExclamationTriangle)
                 ->color('gray')
-                ->url(fn (): string => PaqueteResource::getUrl('index', ['tab' => 'vencidos'])),
+                ->url(fn (): string => PaqueteResource::urlDePestana('vencidos')),
             Action::make('invitarUsuario')
                 ->label('Invitar usuario')
                 ->icon(Heroicon::OutlinedUserPlus)

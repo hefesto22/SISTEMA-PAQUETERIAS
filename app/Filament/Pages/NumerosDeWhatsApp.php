@@ -59,9 +59,13 @@ class NumerosDeWhatsApp extends Page implements HasTable
 
     public function getSubheading(): string
     {
-        return app(AvisosWhatsApp::class)->esSimulado()
-            ? 'Modo de prueba: conectar un número aquí todavía no lo enlaza con WhatsApp.'
-            : 'Mientras un vendedor no tenga su número autorizado en Meta, sus avisos salen del número general.';
+        if (app(AvisosWhatsApp::class)->esSimulado()) {
+            return 'Modo de prueba: conectar un número aquí todavía no lo enlaza con WhatsApp.';
+        }
+
+        return self::usuario()?->esAdministrador() === true
+            ? 'Mientras un vendedor no tenga su número autorizado en Meta, sus avisos salen del número general.'
+            : 'Mientras tu número no esté conectado, los avisos de tus paquetes salen del número general.';
     }
 
     public function content(Schema $schema): Schema

@@ -78,7 +78,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationItem::make('Vencidos')
                     ->icon(Heroicon::OutlinedSquares2x2)
                     ->activeIcon(Heroicon::Squares2x2)
-                    ->url(fn (): string => PaqueteResource::getUrl('index', ['tab' => 'vencidos']))
+                    ->url(fn (): string => PaqueteResource::urlDePestana('vencidos'))
                     ->activeWhen(fn (): bool => original_request()->routeIs(PaqueteResource::getRouteBaseName().'.index')
                         && original_request()->query('tab') === 'vencidos')
                     ->badge(fn (): ?string => ($vencidos = PaqueteResource::cantidadVencidos()) > 0 ? (string) $vencidos : null, color: 'danger')

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Filament\Resources\Clientes\Pages\ListClientes;
 use App\Filament\Resources\Paquetes\Pages\ListPaquetes;
+use App\Filament\Resources\Paquetes\PaqueteResource;
 use App\Models\Cliente;
 use App\Models\Paquete;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 
 /**
@@ -84,4 +86,35 @@ test('administración ve los paquetes de todas en la lista', function (): void {
 
     Livewire::test(ListPaquetes::class)
         ->assertCanSeeTableRecords([$e['paqueteDeAna'], $e['paqueteDeBeto']]);
+});
+
+test('"Vencidos" muestra todos los que cuenta, aunque sean viejos', function (): void {
+    $ana = crearVendedora('Ana');
+    $cliente = Cliente::factory()->deVendedor($ana)->create();
+    $reciente = Paquete::factory()->for($cliente)->vencido(2)->create();
+    $viejo = Paquete::factory()->for($cliente)->vencido(120)->create();
+
+    $this->actingAs($ana);
+
+    expect(PaqueteResource::cantidadVencidos())->toBe(2);
+
+    $this->get(PaqueteResource::urlDePestana('vencidos'))
+        ->assertOk()
+        ->assertSee('2 paquetes vencidos')
+        ->assertSee([$reciente->codigo, $viejo->codigo]);
+});
+
+test('la lista abre con el mismo periodo y vendedor que contó la tarjeta', function (): void {
+    ['ana' => $ana, 'clienteDeAna' => $deAna, 'clienteDeBeto' => $deBeto] = dosVendedorasConSusPaquetes();
+    $viejo = Paquete::factory()->for($deAna)->vencido(120)->create();
+    $reciente = Paquete::factory()->for($deAna)->vencido(1)->create();
+    $deOtra = Paquete::factory()->for($deBeto)->vencido(1)->create();
+
+    $url = PaqueteResource::urlDePestana('vencidos', CarbonImmutable::today()->subDays(30), CarbonImmutable::today()->endOfDay(), $ana->id);
+
+    $this->actingAs(crearAdministrador())->get($url)
+        ->assertOk()
+        ->assertSee('1 paquete vencido')
+        ->assertSee($reciente->codigo)
+        ->assertDontSee([$viejo->codigo, $deOtra->codigo]);
 });

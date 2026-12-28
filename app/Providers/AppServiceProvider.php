@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\ClienteTelefono;
+use App\Policies\ActivityPolicy;
 use App\WhatsApp\CanalSimulado;
 use App\WhatsApp\CanalWhatsApp;
 use App\WhatsApp\Meta\CanalMeta;
@@ -14,8 +15,10 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentView;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
+use Spatie\Activitylog\Models\Activity;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -90,6 +93,10 @@ class AppServiceProvider extends ServiceProvider
         Filament::serving(function (): void {
             app()->setLocale((string) config('app.locale', 'es'));
         });
+
+        // Laravel solo encuentra sola la política de los modelos de App\Models, y
+        // Filament deja entrar a cualquiera a un recurso que no tiene política
+        Gate::policy(Activity::class, ActivityPolicy::class);
 
         // Los listeners de app/Listeners se registran solos (Laravel los descubre por
         // el tipo de su handle()): registrarlos aquí también los ejecuta dos veces.

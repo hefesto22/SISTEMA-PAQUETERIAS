@@ -7,6 +7,7 @@ use App\Filament\Pages\Metricas;
 use App\Filament\Pages\NumerosDeWhatsApp;
 use App\Filament\Pages\Pagos;
 use App\Filament\Pages\RecordatoriosAutomaticos;
+use App\Filament\Resources\ActivityLogResource;
 use App\Filament\Resources\Clientes\ClienteResource;
 use App\Filament\Resources\Paquetes\PaqueteResource;
 use App\Filament\Resources\WhatsappEnvios\WhatsappEnvioResource;
@@ -14,6 +15,9 @@ use App\Filament\Resources\WhatsappPlantillas\WhatsappPlantillaResource;
 use App\Models\Cliente;
 use App\Models\Paquete;
 use Database\Seeders\WhatsappSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Gate;
+use Spatie\Activitylog\Models\Activity;
 
 /*
  * Abre cada pantalla con datos completos (teléfono, dirección, paquete
@@ -62,6 +66,37 @@ test('la configuración de WhatsApp es solo de administración', function (): vo
         $this->actingAs(crearAdministrador())->get($url)->assertOk();
         $this->actingAs(crearVendedora())->get($url)->assertForbidden();
     }
+});
+
+test('los registros de actividad son solo de administración', function (): void {
+    $cliente = Cliente::factory()->create();
+    $registro = Activity::query()->whereMorphedTo('subject', $cliente)->firstOrFail();
+
+    $urls = [ActivityLogResource::getUrl('index'), ActivityLogResource::getUrl('view', ['record' => $registro])];
+
+    foreach ($urls as $url) {
+        $this->actingAs(crearAdministrador())->get($url)->assertOk();
+        $this->actingAs(crearVendedora())->get($url)->assertForbidden();
+    }
+});
+
+/*
+ * Filament deja entrar a cualquiera a un recurso sin política: si se agrega
+ * uno nuevo y se olvida, falla aquí y no en producción.
+ */
+test('una vendedora solo tiene los módulos que le tocan', function (): void {
+    $this->actingAs(crearVendedora());
+
+    $recursos = collect(Filament::getPanel('admin')->getResources());
+    $sinPolitica = $recursos->filter(fn (string $recurso): bool => Gate::getPolicyFor($recurso::getModel()) === null);
+    $visibles = $recursos->filter(fn (string $recurso): bool => $recurso::canViewAny());
+
+    expect($sinPolitica->values()->all())->toBe([])
+        ->and($visibles->sort()->values()->all())->toBe([
+            ClienteResource::class,
+            PaqueteResource::class,
+            WhatsappEnvioResource::class,
+        ]);
 });
 
 test('la dirección muestra el nombre del departamento', function (): void {

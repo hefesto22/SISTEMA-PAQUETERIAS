@@ -41,6 +41,8 @@ class PermisosRolesSeeder extends Seeder
         'View:WhatsappPlantilla',
         'Create:WhatsappPlantilla',
         'Update:WhatsappPlantilla',
+        'ViewAny:Activity',
+        'View:Activity',
     ];
 
     public function run(): void

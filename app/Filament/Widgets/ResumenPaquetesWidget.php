@@ -42,7 +42,7 @@ class ResumenPaquetesWidget extends StatsOverviewWidget
                 ->description(Formato::lempiras($inicio['pendiente']['monto']))
                 ->icon(Heroicon::OutlinedClock)
                 ->color('warning')
-                ->url(PaqueteResource::getUrl('index', ['tab' => 'pendiente']))
+                ->url($this->urlDePaquetes('pendiente'))
                 ->extraAttributes(['class' => 'paq-tono paq-tono-warning']),
             Stat::make('Cobrado', Formato::entero($inicio['cobrado']['cantidad']))
                 ->description(Formato::lempiras($inicio['cobrado']['monto']))
