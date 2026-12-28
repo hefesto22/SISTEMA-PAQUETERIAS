@@ -93,17 +93,27 @@ final class AvisosWhatsApp
             return null;
         }
 
-        $regla = WhatsappReglaEstado::query()
+        $plantilla = $this->plantillaAlPasarA($paquete->estado);
+
+        return $plantilla !== null
+            ? $this->entregar($this->registrar($paquete, $plantilla, MotivoEnvio::Estado, ['user_id' => auth()->id()]))
+            : null;
+    }
+
+    /**
+     * El mensaje que se le manda al cliente cuando su paquete llega a ese
+     * estado, si administración tiene activa la regla.
+     */
+    public function plantillaAlPasarA(EstadoPaquete $estado): ?WhatsappPlantilla
+    {
+        $plantilla = WhatsappReglaEstado::query()
             ->with('plantilla')
-            ->where('estado', $paquete->estado)
+            ->where('estado', $estado)
             ->where('activa', true)
-            ->first();
+            ->first()
+            ?->plantilla;
 
-        if ($regla?->plantilla === null || ! $regla->plantilla->activa) {
-            return null;
-        }
-
-        return $this->entregar($this->registrar($paquete, $regla->plantilla, MotivoEnvio::Estado, ['user_id' => auth()->id()]));
+        return $plantilla?->activa === true ? $plantilla : null;
     }
 
     /**

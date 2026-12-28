@@ -8,6 +8,9 @@ use App\Domain\Exceptions\TransicionEstadoInvalidaException;
 use App\Enums\EstadoPaquete;
 use App\Models\Paquete;
 use App\Models\User;
+use App\Services\AvisosWhatsApp;
+use App\Support\FichaPaquete;
+use App\Support\Formato;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Radio;
@@ -24,9 +27,9 @@ use Illuminate\Support\Facades\Auth;
  */
 final class CambiarEstadoAction
 {
-    public static function make(): Action
+    public static function make(string $nombre = 'cambiarEstado'): Action
     {
-        return Action::make('cambiarEstado')
+        return Action::make($nombre)
             ->label('Cambiar estado')
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('gray')
@@ -46,29 +49,38 @@ final class CambiarEstadoAction
                         self::usuario()->esSuperAdmin(),
                     ))
                     ->required(),
-                Textarea::make('nota')
-                    ->label('Nota (opcional)')
-                    ->placeholder('Ej.: pagó por transferencia, se fue con Cargo Expreso…')
-                    ->rows(2)
-                    ->maxLength(500),
+                self::campoNota(),
             ])
             ->action(function (Paquete $record, array $data): void {
-                try {
-                    $record->cambiarEstado(EstadoPaquete::from((string) $data['estado']), self::nota($data));
-                } catch (TransicionEstadoInvalidaException $e) {
-                    Notification::make()
-                        ->danger()
-                        ->title('No se pudo cambiar el estado')
-                        ->body($e->getMessage())
-                        ->send();
+                self::cambiar($record, EstadoPaquete::from((string) $data['estado']), self::nota($data));
+            });
+    }
 
-                    return;
+    /**
+     * El siguiente paso de un paquete en un solo toque: registrar el pago si
+     * está pendiente, o marcarlo como despachado si ya se pagó.
+     */
+    public static function avanzar(): Action
+    {
+        return Action::make('avanzar')
+            ->label(fn (Paquete $record): string => $record->estado === EstadoPaquete::Pagado ? 'Marcar como despachado' : 'Registrar pago')
+            ->icon(fn (Paquete $record): Heroicon => $record->estado === EstadoPaquete::Pagado ? Heroicon::OutlinedTruck : Heroicon::OutlinedBanknotes)
+            ->visible(fn (Paquete $record): bool => $record->estado->siguiente() !== null
+                && ! $record->trashed()
+                && self::usuario()->can('update', $record))
+            ->modalHeading(fn (Paquete $record): string => $record->estado === EstadoPaquete::Pagado
+                ? "Despachar {$record->codigo}"
+                : "Registrar el pago de {$record->codigo}")
+            ->modalDescription(fn (Paquete $record): string => self::resumenDelPaso($record))
+            ->modalWidth('md')
+            ->modalSubmitActionLabel(fn (Paquete $record): string => $record->estado === EstadoPaquete::Pagado ? 'Marcar como despachado' : 'Registrar pago')
+            ->schema([self::campoNota()])
+            ->action(function (Paquete $record, array $data): void {
+                $siguiente = $record->estado->siguiente();
+
+                if ($siguiente !== null) {
+                    self::cambiar($record, $siguiente, self::nota($data));
                 }
-
-                Notification::make()
-                    ->success()
-                    ->title("{$record->codigo} ahora está {$record->estado->getLabel()}")
-                    ->send();
             });
     }
 
@@ -119,6 +131,51 @@ final class CambiarEstadoAction
                     ->send();
             })
             ->deselectRecordsAfterCompletion();
+    }
+
+    private static function cambiar(Paquete $paquete, EstadoPaquete $nuevo, ?string $nota): void
+    {
+        try {
+            $paquete->cambiarEstado($nuevo, $nota);
+        } catch (TransicionEstadoInvalidaException $e) {
+            Notification::make()
+                ->danger()
+                ->title('No se pudo cambiar el estado')
+                ->body($e->getMessage())
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->success()
+            ->title("{$paquete->codigo} ahora está {$paquete->estado->getLabel()}")
+            ->send();
+    }
+
+    /**
+     * Qué se cobra (o se entrega), a quién, y si le va a llegar un mensaje.
+     */
+    private static function resumenDelPaso(Paquete $paquete): string
+    {
+        $cliente = (new FichaPaquete($paquete))->cliente()->nombre ?? 'el cliente';
+        $siguiente = $paquete->estado->siguiente();
+        $avisa = $siguiente !== null && app(AvisosWhatsApp::class)->plantillaAlPasarA($siguiente) !== null;
+
+        $resumen = $paquete->estado === EstadoPaquete::Pagado
+            ? Formato::cantidad($paquete->cantidad_prendas, 'prenda', 'prendas')." de {$cliente}."
+            : Formato::lempiras($paquete->precio)." de {$cliente}.";
+
+        return $avisa ? "{$resumen} Se le avisa por WhatsApp." : $resumen;
+    }
+
+    private static function campoNota(): Textarea
+    {
+        return Textarea::make('nota')
+            ->label('Nota (opcional)')
+            ->placeholder('Ej.: pagó por transferencia, se fue con Cargo Expreso…')
+            ->rows(2)
+            ->maxLength(500);
     }
 
     /**

@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
  * @property CarbonInterface|null $created_at
  * @property-read Paquete|null $paquete
  * @property-read User|null $usuario
+ * @property-read WhatsappPlantilla|null $plantilla
  */
 class WhatsappEnvio extends Model
 {
@@ -90,6 +91,14 @@ class WhatsappEnvio extends Model
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * @return BelongsTo<WhatsappPlantilla, $this>
+     */
+    public function plantilla(): BelongsTo
+    {
+        return $this->belongsTo(WhatsappPlantilla::class, 'plantilla_id');
     }
 
     public function marcarFallido(string $error): void

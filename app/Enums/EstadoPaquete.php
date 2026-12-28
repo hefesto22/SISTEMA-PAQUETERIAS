@@ -80,6 +80,18 @@ enum EstadoPaquete: string implements HasColor, HasDescription, HasIcon, HasLabe
     }
 
     /**
+     * El paso que sigue en el camino normal: cobrar y después entregar.
+     */
+    public function siguiente(): ?self
+    {
+        return match ($this) {
+            self::Pendiente                    => self::Pagado,
+            self::Pagado                       => self::Despachado,
+            self::Despachado, self::Abandonado => null,
+        };
+    }
+
+    /**
      * Los demás estados, en el orden en que se muestran.
      *
      * @return list<self>

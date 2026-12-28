@@ -8,21 +8,23 @@ use App\Filament\Resources\Clientes\ClienteResource;
 use App\Filament\Resources\Paquetes\Actions\DiasGraciaAction;
 use App\Models\ClienteTelefono;
 use App\Models\Paquete;
-use App\Models\PaqueteMovimiento;
-use App\Models\WhatsappEnvio;
+use App\Support\FichaPaquete;
 use App\Support\Formato;
+use Carbon\CarbonInterface;
 use Filament\Actions\Action;
-use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
-use Filament\Support\Enums\FontFamily;
 use Filament\Support\Enums\FontWeight;
-use Filament\Support\Icons\Heroicon;
+use Filament\Support\Enums\Size;
+use Illuminate\Support\HtmlString;
 
 /**
- * Ficha del paquete como en el sistema de referencia: datos del paquete,
- * cliente e historial de actividad.
+ * Ficha del paquete: en qué paso va, cuánto es, de quién es y todo lo que ha
+ * pasado con él. Los textos salen de FichaPaquete.
  */
 class PaqueteInfolist
 {
@@ -30,154 +32,112 @@ class PaqueteInfolist
     {
         return $schema
             ->components([
-                Section::make('Datos del paquete')
-                    ->icon(Heroicon::OutlinedCube)
+                Grid::make(['default' => 1, 'xl' => 3])
                     ->schema([
-                        TextEntry::make('codigo')
-                            ->label('Código')
-                            ->weight(FontWeight::Bold)
-                            ->fontFamily(FontFamily::Mono)
-                            ->copyable(),
-                        TextEntry::make('estado')
-                            ->label('Estado')
-                            ->badge()
-                            ->suffix(fn (Paquete $record): string => $record->estaCobrado() ? '  · Cobrado' : ''),
-                        TextEntry::make('aviso_vencido')
-                            ->label('Atención')
-                            ->state(fn (Paquete $record): string => 'VENCIDO hace '.Formato::cantidad($record->diasVencido(), 'día', 'días'))
-                            ->badge()
-                            ->color('danger')
-                            ->icon(Heroicon::OutlinedExclamationTriangle)
-                            ->visible(fn (Paquete $record): bool => $record->estaVencido()),
-                        TextEntry::make('precio')
-                            ->label('Precio')
-                            ->formatStateUsing(fn ($state): string => Formato::lempiras($state))
-                            ->weight(FontWeight::Bold),
-                        TextEntry::make('cantidad_prendas')
-                            ->label('Prendas')
-                            ->formatStateUsing(fn ($state): string => Formato::cantidad((int) $state, 'prenda', 'prendas')),
-                        TextEntry::make('dias_gracia')
-                            ->label('Días de gracia')
-                            ->formatStateUsing(fn ($state): string => Formato::cantidad((int) $state, 'día', 'días'))
-                            ->helperText(fn (Paquete $record): ?string => $record->puedeEditarGracia()
-                                ? null
-                                : 'La gracia solo se puede modificar mientras el paquete esté pendiente.')
-                            ->hintAction(DiasGraciaAction::make()->label('Editar')->link()),
-                        TextEntry::make('vence_at')
-                            ->label(fn (Paquete $record): string => $record->estaVencido() ? 'Venció' : 'Vence')
-                            ->formatStateUsing(fn (Paquete $record): string => Formato::fechaLarga($record->vence_at))
-                            ->color(fn (Paquete $record): ?string => $record->estaVencido() ? 'danger' : null),
-                        TextEntry::make('created_at')
-                            ->label('Creado')
-                            ->formatStateUsing(fn (Paquete $record): string => Formato::fechaLarga($record->created_at).' ('.$record->created_at?->diffForHumans().')'),
-                        TextEntry::make('descripcion')
-                            ->label('Descripción')
-                            ->placeholder('Sin descripción'),
+                        View::make('filament.paquetes.avance')
+                            ->columnSpanFull(),
+                        self::resumen()
+                            ->columnSpan(['xl' => 2]),
+                        self::cliente(),
+                        View::make('filament.paquetes.actividad')
+                            ->columnSpanFull(),
                     ])
-                    ->inlineLabel()
-                    ->columnSpanFull(),
-
-                Section::make('Cliente')
-                    ->icon(Heroicon::OutlinedUser)
-                    ->schema([
-                        TextEntry::make('cliente.nombre')
-                            ->label('Nombre')
-                            ->weight(FontWeight::SemiBold)
-                            ->hintAction(
-                                Action::make('verCliente')
-                                    ->label('Ver cliente')
-                                    ->link()
-                                    ->url(fn (Paquete $record): string => ClienteResource::getUrl('view', ['record' => $record->cliente_id])),
-                            ),
-                        TextEntry::make('cliente.telefonoPrincipal.numero')
-                            ->label('Teléfono')
-                            ->formatStateUsing(fn (?string $state): string => ClienteTelefono::formatear($state))
-                            ->placeholder('—')
-                            ->copyable(),
-                        TextEntry::make('vendedor.name')
-                            ->label('Vendedor')
-                            ->placeholder('Sin asignar'),
-                    ])
-                    ->inlineLabel()
-                    ->columnSpanFull(),
-
-                Section::make('Mensajes de WhatsApp')
-                    ->icon(Heroicon::OutlinedChatBubbleLeftEllipsis)
-                    ->description(fn (Paquete $record): string => Formato::cantidad($record->envios()->count(), 'mensaje', 'mensajes'))
-                    ->collapsible()
-                    ->collapsed()
-                    ->visible(fn (Paquete $record): bool => $record->envios()->exists())
-                    ->schema([
-                        RepeatableEntry::make('envios')
-                            ->hiddenLabel()
-                            ->schema([
-                                TextEntry::make('plantilla_clave')
-                                    ->hiddenLabel()
-                                    ->weight(FontWeight::Medium)
-                                    ->helperText(fn (WhatsappEnvio $record): string => self::detalleEnvio($record)),
-                                TextEntry::make('estado')
-                                    ->hiddenLabel()
-                                    ->badge(),
-                                TextEntry::make('created_at')
-                                    ->hiddenLabel()
-                                    ->formatStateUsing(fn (WhatsappEnvio $record): string => Formato::fechaCorta($record->created_at)
-                                        .' '.$record->created_at?->year.', '.$record->created_at?->format('h:i a'))
-                                    ->color('gray')
-                                    ->alignEnd(),
-                            ])
-                            ->columns(3),
-                    ])
-                    ->columnSpanFull(),
-
-                Section::make('Historial de actividad')
-                    ->icon(Heroicon::OutlinedClock)
-                    ->description(fn (Paquete $record): string => Formato::cantidad($record->movimientos()->count(), 'registro', 'registros'))
-                    ->collapsible()
-                    ->collapsed()
-                    ->schema([
-                        RepeatableEntry::make('movimientos')
-                            ->hiddenLabel()
-                            ->schema([
-                                TextEntry::make('estado_nuevo')
-                                    ->hiddenLabel()
-                                    ->state(fn (PaqueteMovimiento $record): string => self::tituloMovimiento($record))
-                                    ->icon(fn (PaqueteMovimiento $record): Heroicon => $record->estado_anterior === null
-                                        ? Heroicon::OutlinedPlusCircle
-                                        : Heroicon::OutlinedArrowsRightLeft)
-                                    ->weight(FontWeight::Medium)
-                                    ->helperText(fn (PaqueteMovimiento $record): string => 'Por '.($record->usuario->name ?? 'el sistema')
-                                        .($record->nota !== null && $record->nota !== '' ? ' · '.$record->nota : '')),
-                                TextEntry::make('created_at')
-                                    ->hiddenLabel()
-                                    ->formatStateUsing(fn (PaqueteMovimiento $record): string => Formato::fechaCorta($record->created_at)
-                                        .' '.$record->created_at?->year.', '.$record->created_at?->format('h:i a'))
-                                    ->color('gray')
-                                    ->alignEnd(),
-                            ])
-                            ->columns(2),
-                    ])
+                    ->extraAttributes(['class' => 'paq-ficha'])
                     ->columnSpanFull(),
             ]);
     }
 
-    private static function detalleEnvio(WhatsappEnvio $envio): string
+    private static function resumen(): Section
     {
-        return implode(' · ', array_filter([
-            $envio->motivo->getLabel(),
-            ClienteTelefono::formatear($envio->telefono),
-            $envio->desde !== null ? 'desde '.ClienteTelefono::formatear($envio->desde) : null,
-            $envio->usuario?->name,
-            $envio->error,
-            $envio->simulado ? 'de prueba' : null,
-        ]));
+        return Section::make()
+            ->schema([
+                Grid::make(['default' => 2])
+                    ->schema([
+                        TextEntry::make('precio')
+                            ->label(fn (Paquete $record): string => (new FichaPaquete($record))->etiquetaDelTotal())
+                            ->formatStateUsing(fn ($state): string => Formato::lempiras($state))
+                            ->extraAttributes(['class' => 'paq-monto']),
+                        TextEntry::make('como_va_el_pago')
+                            ->label('Cómo va el pago')
+                            ->hiddenLabel()
+                            ->state(fn (Paquete $record): string => (new FichaPaquete($record))->comoVaElPago()['texto'])
+                            ->color(fn (Paquete $record): string => (new FichaPaquete($record))->comoVaElPago()['color'])
+                            ->weight(FontWeight::Medium)
+                            ->alignEnd(),
+                    ])
+                    ->extraAttributes(['class' => 'paq-total']),
+                Grid::make(['default' => 2, 'sm' => 3])
+                    ->schema([
+                        TextEntry::make('cantidad_prendas')
+                            ->label('Contenido')
+                            ->formatStateUsing(fn ($state): string => Formato::cantidad((int) $state, 'prenda', 'prendas'))
+                            ->weight(FontWeight::Medium)
+                            ->belowContent(fn (Paquete $record): string => $record->descripcion ?? 'Sin descripción')
+                            ->columnSpan(['default' => 2, 'sm' => 1]),
+                        TextEntry::make('vence_at')
+                            ->label(fn (Paquete $record): string => (new FichaPaquete($record))->etiquetaDelVencimiento())
+                            ->formatStateUsing(fn (Paquete $record): HtmlString => self::fecha($record->vence_at))
+                            ->weight(FontWeight::Medium)
+                            ->belowContent(fn (Paquete $record): array => [
+                                (new FichaPaquete($record))->plazo(),
+                                DiasGraciaAction::make()
+                                    ->label('Dar más días de gracia')
+                                    ->icon(null)
+                                    ->color('info')
+                                    ->link(),
+                            ]),
+                        TextEntry::make('created_at')
+                            ->label('Creado')
+                            ->formatStateUsing(fn (Paquete $record): HtmlString => self::fecha($record->created_at))
+                            ->weight(FontWeight::Medium)
+                            ->belowContent(fn (Paquete $record): string => (new FichaPaquete($record))->creadoPor()),
+                    ])
+                    ->extraAttributes(['class' => 'paq-datos']),
+            ])
+            ->extraAttributes(['class' => 'paq-resumen']);
     }
 
-    private static function tituloMovimiento(PaqueteMovimiento $movimiento): string
+    private static function cliente(): Section
     {
-        if ($movimiento->estado_anterior === null) {
-            return 'Paquete creado';
-        }
+        return Section::make()
+            ->schema([
+                View::make('filament.paquetes.cliente'),
+                TextEntry::make('telefono')
+                    ->label('Teléfono')
+                    ->state(fn (Paquete $record): ?string => (new FichaPaquete($record))->cliente()?->telefonoPrincipal?->numero)
+                    ->formatStateUsing(fn (?string $state): string => ClienteTelefono::formatear($state))
+                    ->placeholder('Sin teléfono')
+                    ->weight(FontWeight::Medium)
+                    ->copyable()
+                    ->alignEnd()
+                    ->inlineLabel(),
+                TextEntry::make('vendedor.name')
+                    ->label('Lo atiende')
+                    ->placeholder('Sin asignar')
+                    ->weight(FontWeight::Medium)
+                    ->alignEnd()
+                    ->inlineLabel(),
+                Actions::make([
+                    Action::make('verCliente')
+                        ->label('Ver cliente y sus paquetes')
+                        ->color('gray')
+                        ->size(Size::Large)
+                        ->url(fn (Paquete $record): string => ClienteResource::getUrl('view', ['record' => $record->cliente_id])),
+                ])
+                    ->fullWidth(),
+            ])
+            ->extraAttributes(['class' => 'paq-cliente']);
+    }
 
-        return "Cambio de estado: {$movimiento->estado_anterior->getLabel()} → {$movimiento->estado_nuevo->getLabel()}";
+    /**
+     * "10 de enero de 2027", o "10 ene 2027" en el teléfono, donde no cabe.
+     */
+    private static function fecha(?CarbonInterface $fecha): HtmlString
+    {
+        return new HtmlString(sprintf(
+            '<span class="sm:hidden">%s</span><span class="hidden sm:inline">%s</span>',
+            Formato::fechaCorta($fecha).' '.$fecha?->year,
+            Formato::fechaLarga($fecha),
+        ));
     }
 }

@@ -64,6 +64,22 @@ final class Formato
     }
 
     /**
+     * "31 dic", o "31 dic 2025" si no es de este año.
+     */
+    public static function fecha(?CarbonInterface $fecha): string
+    {
+        return self::fechaCorta($fecha).($fecha !== null && ! $fecha->isCurrentYear() ? ' '.$fecha->year : '');
+    }
+
+    /**
+     * "12:23 p. m.".
+     */
+    public static function hora(?CarbonInterface $fecha): ?string
+    {
+        return $fecha !== null ? $fecha->format('g:i').($fecha->hour < 12 ? ' a. m.' : ' p. m.') : null;
+    }
+
+    /**
      * "24 de diciembre de 2026".
      */
     public static function fechaLarga(?CarbonInterface $fecha): string
